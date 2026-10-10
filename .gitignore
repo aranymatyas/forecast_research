@@ -19,6 +19,8 @@ web_traffic.qmd
 doc/paper/.build
 doc/paper/.old
 doc/paper/**.pdf
+doc/tdk/thesis.pdf
+doc/tdk/.**
 
 misc/
 

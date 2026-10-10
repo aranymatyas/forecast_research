@@ -1,0 +1,37 @@
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% \selecthungarian
+
+% %----------------------------------------------------------------------------
+% % Abstract in Hungarian
+% %----------------------------------------------------------------------------
+% \chapter*{Kivonat}\addcontentsline{toc}{chapter}{Kivonat}
+
+% A temporális hierarchikus előrejelzés rekonsziliáció (temporal hierarchical forecast reconciliation) az idősor-előrejelzés egyik alapvető problémáját kezeli: amikor ugyanazt az idősort több aggregációs szinten (pl. napi, heti, havi) is előrejelezzük, az egyes szinteken függetlenül készített előrejelzések gyakran nem koherensek — a napi előrejelzések összege nem feltétlenül adja ki a heti előrejelzéseket. A rekonsziliációs folyamat ezt az összegzési megszorítást minden szinten egyszerre érvényesíti.
+
+% A dolgozat egy matematikai tételt fogalmaz meg, amely bizonyítja, hogy a MinT (Minimum Trace) rekonsziliációs keretrendszerben, torzítatlan bázis-előrejelzések mellett, köztes temporális aggregációs szintek hozzáadása a hierarchiához pozitív szemidefinit csökkenést eredményez az előrejelzési hiba kovarianciájában minden szinten. Ez elméletben nem növekvő négyzetes középhiba (RMSE) értéket jelent a hierarchia minden aggregációs csomópontjában.
+
+% A második eredmény annak empirikus vizsgálata, hogy ez az elméleti garancia a gyakorlatban is fennáll-e. A dolgozat 7 napos bázisidőszakú temporális hierarchiákat tesztel, a napi (alsó) és a 7 napos (felső) granularitáson kiértékelve az előrejelzéseket nagy méretű, valós adathalmazokon, több előrejelző modellt alkalmazva, és szigorú statisztikai tesztelést alkalmazva annak mérésére, hogy a köztes aggregációs szintek hozzáadása következetesen csökkenti-e az RMSE-t a célszinteken. Emellett szimulált idősorok vizsgálatára is sor kerül az elmélet ellenőrzésére kontrolláltabb körülmények között. Azon esetekben, ahol az elmélet a gyakorlatban mégsem áll fenn, a dolgozat feltárja az eltérés lehetséges kiváltó okait.
+
+% \vfill
+\selectenglish
+
+
+%----------------------------------------------------------------------------
+% Abstract in English
+%----------------------------------------------------------------------------
+\chapter*{Abstract}\addcontentsline{toc}{chapter}{Abstract}
+
+Temporal hierarchical forecast reconciliation addresses a fundamental problem in time series forecasting: when forecasting the same series at multiple aggregation levels (e.g., daily, weekly, monthly), the independent forecasts at each level are often incoherent—daily forecasts may not sum to weekly forecasts. The reconciliation process enforces this summation constraint at all levels simultaneously.
+
+This paper establishes a mathematical theorem proving that, under the MinT (Minimum Trace) reconciliation framework with unbiased base forecasts, adding intermediate temporal aggregation levels to a hierarchy produces a positive semi-definite reduction in forecast-error covariance at every level. This translates directly to non-increasing Root Mean Squared Error (RMSE) at all aggregation nodes in theory.
+
+The second contribution is an empirical investigation of whether this theoretical guarantee holds in practice. The paper tests temporal hierarchies with a 7-day base period, evaluating forecasts at daily (bottom) and 7-day (top) granularity on large-scale real-world datasets using multiple forecasting models, employing rigorous statistical testing to measure whether adding intermediate aggregation levels consistently reduces RMSE at the target levels. Additionally, simulated time series are employed to verify theoretical adherence under more controlled conditions. When the theory does not hold in practice, the paper investigates the potential root causes of such deviations.
+
+\vfill
+\selectthesislanguage
+
+\newcounter{romanPage}
+\setcounter{romanPage}{\value{page}}
+\stepcounter{romanPage}
