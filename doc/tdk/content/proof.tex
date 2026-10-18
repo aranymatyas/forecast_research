@@ -1,0 +1,250 @@
+\chapter{Theorem for Expansion of Aggregation}\label{chap:proof}
+
+The theorem which will be proved states the following: \textbf{Adding Intermediate Aggregation Levels Strictly Does Not Increase Forecast Error RMSE, at All Aggregation Levels, Under MinT Reconciliation.}
+
+\section{Notation and Setup}\label{subsec:notation}
+
+As it was stated, a \textbf{time series hierarchy} $\mathcal{H}$ is defined by a set of aggregation levels. Aggregation levels correspond to one or more rows in the hierarchy's \textbf{summing matrix} $S \in \mathbb{R}^{m \times n}$, where the relationship between all levels and the bottom level is encoded is binary rows. Using the established notation, $n$ is the number of bottom level time series and $m$ is the total number of time series across all levels, including the bottom level, so $m \geq n$. The matrix satisfies:
+
+\begin{equation}
+\mathbf{y} = S \mathbf{b}
+\end{equation}
+
+where $\mathbf{b} \in \mathbb{R}^n$ is the vector of true bottom-level values and $\mathbf{y} \in \mathbb{R}^m$ is the full stacked vector of true values at all levels. The bottom $n$ rows of $S$ form the identity $I_n$.
+
+We produce (incoherent) \textbf{base forecasts} $\hat{\mathbf{y}} \in \mathbb{R}^m$ independently at each level. The base forecast errors are:
+
+\begin{equation}
+\hat{\mathbf{e}} = \hat{\mathbf{y}} - \mathbf{y}
+\end{equation}
+
+The base forecasts may be \textbf{biased}. We write:
+
+\begin{equation}
+\mathbb{E}[\hat{\mathbf{e}}] = \boldsymbol{\delta}
+\end{equation}
+
+where $\boldsymbol{\delta} \in \mathbb{R}^m$ is an arbitrary (possibly non-zero) bias vector.
+
+Let $W = \text{Var}(\hat{\mathbf{e}}) \in \mathbb{R}^{m \times m}$ be the covariance matrix of the base forecast errors. Every covariance matrix is positive semi-definite by construction.
+
+The MinT (Minimum Trace) reconciled forecast is written and defined as:
+
+\begin{equation}
+\tilde{\mathbf{b}} = G \hat{\mathbf{y}}
+\end{equation}
+
+\begin{equation}
+\tilde{\mathbf{y}} = S \underbrace{(S' \text{Var}(\hat{\mathbf{y}})^{-1} S)^{-1} S' \text{Var}(\hat{\mathbf{y}})^{-1}}_{G} \hat{\mathbf{y}} = S G \hat{\mathbf{y}}
+\end{equation}
+
+where $\hat{\mathbf{y}}$ are the independently made, incoherent forecasts, and $\tilde{\mathbf{y}}$ are the coherent, reconciled forecasts, and $\tilde{\mathbf{b}}$ are the bottom level ones of them. This is a \textbf{generalised least squares (GLS)} estimator \cite{hyndmanmint}. For simplicity, we can define $\mathbf{P}$ to be
+
+\begin{equation}
+\mathbf{P} = \mathbf{S}\mathbf{G}
+\end{equation}
+
+\subsection{Unbiasedness of MinT}\label{subsubsec:unbiased}
+
+\textbf{Assumption 1 (Unbiasedness).} We assume the base forecasts are unbiased: $\mathbb{E}[\hat{\mathbf{e}}] = \boldsymbol{\delta} = \mathbf{0}$. From here we need to establish that if this assumption is true, then the reconciled forecasts produced from the unbiased base ones, stay unbiased. We know that MinT reconciliation is an unbiased projection \cite{hyndmanmint} since
+
+\begin{equation}
+\mathbf{S}\mathbf{G}\mathbf{S} = \mathbf{S}
+\end{equation}
+
+meaning for any coherent forecast $y_c$
+
+\begin{equation}
+\mathbf{P}\mathbf{y_c} = \mathbf{y_c}
+\end{equation}
+
+We know that the reconciled and base errors can be calculated like:
+
+\begin{align}
+\tilde{\mathbf{e}} &= \mathbf{y} - \tilde{\mathbf{y}} \\
+\hat{\mathbf{e}} &= \mathbf{y} - \hat{\mathbf{y}}
+\end{align}
+
+and if we substitute $\tilde{\mathbf{y}} = \mathbf{P}\hat{\mathbf{y}}$ in the base error formula
+
+\begin{align}
+\tilde{\mathbf{e}} &= \mathbf{y} - \mathbf{P}\hat{\mathbf{y}} \nonumber \\
+&= \mathbf{y} - \mathbf{P}(\mathbf{y} - \hat{\mathbf{e}}) \nonumber \\
+&= \mathbf{y} - \mathbf{P}\mathbf{y} + \mathbf{P}\hat{\mathbf{e}}
+\end{align}
+
+Using $\mathbf{P}\mathbf{y} = \mathbf{y}$
+
+\begin{equation}
+\tilde{\mathbf{e}} = \mathbf{P}\hat{\mathbf{e}}
+\end{equation}
+
+If $\mathbb{E}[\hat{\mathbf{e}}]$ is zero, then
+
+\begin{align}
+\mathbb{E}[\tilde{\mathbf{e}}] &= \mathbb{E}[\mathbf{P}\hat{\mathbf{e}}] \nonumber \\
+&= \mathbf{P}\mathbb{E}[\hat{\mathbf{e}}] \nonumber \\
+&= \mathbf{P}(\mathbf{0}) = \mathbf{0}
+\end{align}
+
+Therefore MinT \textbf{preserves unbiasedness}: if the base forecasts are unbiased, so are the reconciled forecasts.
+
+\section{Core Theorem}\label{subsec:core}
+
+\subsection{Introducing More Levels}\label{subsubsec:morelevels}
+
+The MinT algorithm mathematically formulates forecast reconciliation as a Generalized Least Squares (GLS) regression problem. In this framework, the model is written as:
+
+\begin{equation}
+\hat{\mathbf{y}}=\mathbf{S}\mathbf{b}+\mathbf{e}
+\end{equation}
+
+where we regress the base forecasts $\hat{\mathbf{y}}$ on the summing matrix $\mathbf{S}$ to estimate the bottom-level coherent forecasts $\mathbf{b}$. If $\mathbf{W} = \text{Var}(\hat{\mathbf{e}})$, then the covariance matrix of the GLS estimator \cite{greeneeconometric} for the bottom level is given by:
+
+\begin{equation}
+\text{Var}(\tilde{\mathbf{b}})=(\mathbf{S}'\mathbf{W}^{-1}\mathbf{S})^{-1}
+\end{equation}
+
+Let $\mathcal{H}_k$ be a time series hierarchy with a set of aggregation levels, characterized by the summing matrix $\mathbf{S}_k$ and base forecast covariance $\mathbf{W}_k$. For the sake of the proof, we define $\mathcal{I}_k$ to be the inverse of the bottom level's covariance matrix
+
+\begin{equation}
+\mathcal{I}_k=\text{Var}(\tilde{\mathbf{b}})^{-1}=\mathbf{S}_k'\mathbf{W}_k^{-1}\mathbf{S}_k
+\end{equation}
+
+To introduce a new intermediate aggregation level to $\mathcal{H}_k$ means appending one or more rows to its summing matrix, creating the hierarchy $\mathcal{H}_{k+1}$. This means we are appending new observations (base forecasts) to the system. The total summing matrix is expanded accordingly:
+
+\begin{equation}
+\mathbf{S}_{k+1}=\begin{bmatrix}\mathbf{S}_k\\\mathbf{S}_{new}\end{bmatrix}
+\end{equation}
+
+Note that for the sake of simplicity, the rows are not injected into the middle of the hierarchy (between the top and bottom level), but rather to the end of it. The order of the rows of the summing matrix merely determine the order of the forecasts.
+
+The augmented total covariance matrix $\mathbf{W}_{k+1}$, accounting for potential correlations between the existing and newly added base forecasts, can be written as a block matrix:
+
+\begin{equation}
+\mathbf{W}_{k+1}=\begin{bmatrix}\mathbf{W}_k&\mathbf{C}\\\mathbf{C}'&\mathbf{W}_{new}\end{bmatrix}
+\end{equation}
+
+where $\mathbf{W}_{new}$ is the variance of the newly added forecasts, and $\mathbf{C}$ is the cross-covariance between the old and new forecasts.
+
+To calculate the new inverse $\mathcal{I}_{k+1}=\mathbf{S}_{k+1}'\mathbf{W}_{k+1}^{-1}\mathbf{S}_{k+1}$, we invert the block covariance matrix $\mathbf{W}_{k+1}$ using the Schur Complement. Let $\mathbf{K}$ be the Schur Complement of $\mathbf{W}_k$ in $\mathbf{W}_{k+1}$:
+
+\begin{equation}
+\mathbf{K}=\mathbf{W}_{new}-\mathbf{C}'\mathbf{W}_k^{-1}\mathbf{C}
+\end{equation}
+
+Because $\mathbf{W}_{k+1}$ is a positive definite covariance matrix, by the Haynsworth inertia additivity formula, its Schur Complement $\mathbf{K}$ is also positive definite, ensuring $\mathbf{K}^{-1}$ exists and is positive definite \cite{zhangschur}.
+
+Using standard block inversion theorems, the inverse of our total covariance matrix is perfectly defined as:
+
+\begin{equation}
+\mathbf{W}_{k+1}^{-1} = \begin{bmatrix} \mathbf{W}_k^{-1} + \mathbf{W}_k^{-1}\mathbf{C}\mathbf{K}^{-1}\mathbf{C}'\mathbf{W}_k^{-1} & -\mathbf{W}_k^{-1}\mathbf{C}\mathbf{K}^{-1} \\ -\mathbf{K}^{-1}\mathbf{C}'\mathbf{W}_k^{-1} & \mathbf{K}^{-1} \end{bmatrix}
+\end{equation}
+
+Now we substitute this block inverse matrix back into our $\mathcal{I}_{k+1}=\mathbf{S}_{k+1}'\mathbf{W}_{k+1}^{-1}\mathbf{S}_{k+1}$ equation:
+
+\begin{equation}
+\mathcal{I}_{k+1} = \begin{bmatrix} \mathbf{S}_k' & \mathbf{S}_{new}' \end{bmatrix} \begin{bmatrix} \mathbf{W}_k^{-1} + \mathbf{W}_k^{-1}\mathbf{C}\mathbf{K}^{-1}\mathbf{C}'\mathbf{W}_k^{-1} & -\mathbf{W}_k^{-1}\mathbf{C}\mathbf{K}^{-1} \\ -\mathbf{K}^{-1}\mathbf{C}'\mathbf{W}_k^{-1} & \mathbf{K}^{-1} \end{bmatrix} \begin{bmatrix} \mathbf{S}_k \\ \mathbf{S}_{new} \end{bmatrix}
+\end{equation}
+
+When this matrix multiplication is solved and all the terms are expanded, five distinct terms remain:
+
+\begin{enumerate}
+\item $+ \mathbf{S}_k' \mathbf{W}_k^{-1} \mathbf{S}_k$
+\item $+ \mathbf{S}_k' \mathbf{W}_k^{-1} \mathbf{C} \mathbf{K}^{-1} \mathbf{C}' \mathbf{W}_k^{-1} \mathbf{S}_k$
+\item $- \mathbf{S}_k' \mathbf{W}_k^{-1} \mathbf{C} \mathbf{K}^{-1} \mathbf{S}_{new}$
+\item $- \mathbf{S}_{new}' \mathbf{K}^{-1} \mathbf{C}' \mathbf{W}_k^{-1} \mathbf{S}_k$
+\item $+ \mathbf{S}_{new}' \mathbf{K}^{-1} \mathbf{S}_{new}$
+\end{enumerate}
+
+The first term is exactly $\mathcal{I}_k$. We now rearrange the remaining four terms. Noting that terms 3 and 4 are transposes of each other (since $\mathbf{W}_k$ is symmetric), we can group them as follows:
+
+\begin{align}
+&\mathbf{S}_{new}' \mathbf{K}^{-1} \mathbf{S}_{new} - \mathbf{S}_{new}' \mathbf{K}^{-1} \mathbf{C}' \mathbf{W}_k^{-1} \mathbf{S}_k \nonumber \\
+&- \mathbf{S}_k' \mathbf{W}_k^{-1} \mathbf{C} \mathbf{K}^{-1} \mathbf{S}_{new} + \mathbf{S}_k' \mathbf{W}_k^{-1} \mathbf{C} \mathbf{K}^{-1} \mathbf{C}' \mathbf{W}_k^{-1} \mathbf{S}_k
+\end{align}
+
+Since $\mathbf{W}_k$ is symmetric, so is its inverse, meaning $\mathbf{S}_k'\mathbf{W}_k^{-1}\mathbf{C}$ is the transpose of $\mathbf{C}'\mathbf{W}_k^{-1}\mathbf{S}_k$. We can therefore recognise this as the expansion of a binomial product:
+
+\begin{equation}
+(\mathbf{S}_{new}' - \mathbf{S}_k'\mathbf{W}_k^{-1}\mathbf{C}) \; \mathbf{K}^{-1} \; (\mathbf{S}_{new} - \mathbf{C}'\mathbf{W}_k^{-1}\mathbf{S}_k)
+\end{equation}
+
+This is a quadratic form $\mathbf{A}'\mathbf{K}^{-1}\mathbf{A}$, where we define:
+
+\begin{equation}
+\mathbf{A} = \mathbf{S}_{new} - \mathbf{C}'\mathbf{W}_k^{-1}\mathbf{S}_k
+\end{equation}
+
+which is a valid matrix of shape $(m_{new} \times n)$. Therefore, the entire formula collapses into:
+
+\begin{equation}\label{eq:core}
+\mathcal{I}_{k+1}=\mathcal{I}_k+\mathbf{A}'\mathbf{K}^{-1}\mathbf{A}
+\end{equation}
+
+Because $\mathbf{K}^{-1}$ is positive definite, the quadratic form $\mathbf{A}'\mathbf{K}^{-1}\mathbf{A}$ is mathematically guaranteed to be a PSD matrix \cite{sebermatrix}. Adding a PSD matrix implies an inequality defined by the Loewner partial order:
+
+\begin{equation}
+\mathcal{I}_{k+1}\succeq\mathcal{I}_k
+\end{equation}
+
+A theorem of the Loewner partial order states that for Hermitian matrices, inversion reverses the inequality \cite{sebermatrix}. A variance matrix $\text{Var}(\tilde{\mathbf{b}})$ is Hermitian because each of its components are real numbers, and it is symmetric. Since $\mathcal{I}$ is defined to be the inverse of $\text{Var}(\tilde{\mathbf{b}})$, it is also Hermitian, therefore the theorem does apply.
+
+\begin{equation}
+\mathcal{I}_k^{-1}\succeq\mathcal{I}_{k+1}^{-1}
+\end{equation}
+
+\begin{equation}
+\text{Var}(\tilde{\mathbf{b}}_k)\succeq\text{Var}(\tilde{\mathbf{b}}_{k+1})
+\end{equation}
+
+This proves that incorporating intermediate temporal levels strictly produces a PSD reduction in the covariance of the bottom-level reconciled forecasts, regardless of the correlation structure of the base forecasts.
+
+\subsection{Generalization to Aggregations}\label{subsubsec:generalization}
+
+To get the reconciled forecasts across the hierarchy, we apply a summing matrix to the resulting bottom level of the reconciliation: $\tilde{\mathbf{y}}=\mathbf{S}_0\tilde{\mathbf{b}}$. Since only those forecasts which correspond to common summing rows across different hierarchies can be compared with one another, we define $\mathbf{S}_0$ to be the summing matrix which contains exactly these common summing rows. We define $\tilde{\mathbf{y}}_k$ and $\tilde{\mathbf{y}}_{k+1}$ to be the common reconciled forecasts produced by the two hierarchies:
+
+\begin{align}
+\tilde{\mathbf{y}}_k &= \mathbf{S}_0 \tilde{\mathbf{b}}_k \\
+\tilde{\mathbf{y}}_{k+1} &= \mathbf{S}_0 \tilde{\mathbf{b}}_{k+1}
+\end{align}
+
+The covariance of the common reconciled forecasts produced can be written as
+
+\begin{equation}
+\text{Var}(\tilde{\mathbf{y_k}}) = \text{Var}(\mathbf{S}_0\tilde{\mathbf{b_k}}) = \mathbf{S}_0 \text{Var}(\tilde{\mathbf{b_k}}) \mathbf{S}_0'
+\end{equation}
+
+\begin{equation}
+\text{Var}(\tilde{\mathbf{y_{k+1}}}) = \text{Var}(\mathbf{S}_0\tilde{\mathbf{b_{k+1}}}) = \mathbf{S}_0 \text{Var}(\tilde{\mathbf{b_{k+1}}}) \mathbf{S}_0'
+\end{equation}
+
+We have shown that $\text{Var}(\tilde{\mathbf{b}})$ is PSD reduced by incorporating intermediate levels, therefore $\mathbf{\Delta}$ is a PSD matrix given by
+
+\begin{equation}
+\mathbf{\Delta} = \text{Var}(\tilde{\mathbf{b}}_k) - \text{Var}(\tilde{\mathbf{b}}_{k+1}) \succeq 0
+\end{equation}
+
+If we look at the difference of the covariances of the common reconciled forecasts
+
+\begin{align}
+\text{Var}(\tilde{\mathbf{y}}_k) - \text{Var}(\tilde{\mathbf{y}}_{k+1}) &= \mathbf{S}_0 \text{Var}(\tilde{\mathbf{b}}_k) \mathbf{S}_0' - \mathbf{S}_0 \text{Var}(\tilde{\mathbf{b}}_{k+1}) \mathbf{S}_0' \nonumber \\
+&= \mathbf{S}_0 \left( \text{Var}(\tilde{\mathbf{b}}_k) - \text{Var}(\tilde{\mathbf{b}}_{k+1}) \right) \mathbf{S}_0' \nonumber \\
+&= \mathbf{S}_0 \mathbf{\Delta} \mathbf{S}_0'
+\end{align}
+
+Because $\mathbf{\Delta}$ is PSD, the quadratic form $\mathbf{S}_0 \mathbf{\Delta} \mathbf{S}_0'$ is also guaranteed to be PSD \cite{sebermatrix}. Therefore, we can write the following.
+
+\begin{equation}
+\text{Var}(\tilde{\mathbf{y}}_k) \succeq \text{Var}(\tilde{\mathbf{y}}_{k+1})
+\end{equation}
+
+\subsection{Application to RMSE}\label{subsubsec:rmse}
+
+Because we have established that $\text{Var}(\tilde{\mathbf{y}}_k)\succeq\text{Var}(\tilde{\mathbf{y}}_{k+1})$, the extracted diagonal elements representing the variance of any specific individual aggregation node (i.e. aggregation level) $i$ strictly cannot increase:
+
+\begin{equation}
+(\text{Var}(\tilde{\mathbf{y}}_k))_{ii}\ge(\text{Var}(\tilde{\mathbf{y}}_{k+1}))_{ii}
+\end{equation}
+
+It follows directly that the Root Mean Squared Error (RMSE) for that node cannot increase, as $\text{RMSE}_i=\sqrt{V_{ii}}$. Therefore, we guarantee that in theory, under MinT reconciliation, given the assumption that the base forecasts are unbiased, adding any intermediate aggregation levels to a hierarchy cannot increase the expected RMSE at any existing aggregation node.

@@ -2,6 +2,30 @@
 \chapter{\bevezetes}
 %----------------------------------------------------------------------------
 
-A bevezető tartalmazza a diplomaterv-kiírás elemzését, történelmi előzményeit, a feladat indokoltságát (a motiváció leírását), az eddigi megoldásokat, és ennek tükrében a hallgató megoldásának összefoglalását.
+Producing accurate and coherent forecasts for different time series across several timeframes is essential for grounded decision making for various large organizations. A single time series can be interpreted at any arbitrary frequency: observations can be chosen to be gathered in various regularities, decided by mainly by the feasability of the data collection process. Fetching and storing data at a high frequency creates high traffic and overhead, but maintains the most of the underlying structure of the time series recorded.
 
-A bevezető szokás szerint a diplomaterv felépítésével záródik, azaz annak rövid leírásával, hogy melyik fejezet mivel foglalkozik.
+Once collected and existing observations may be aggregated to lower frequences (i.e. meaning adding up many individual observations to form fewer aggregate observations) with the goal of producing a less noisy and more compressed time series. The high-level decision making processes also prefer lower granularity time series as they are simpler to comprehend and forecast accurately, while the low-level ones may prefer the higher granularity views.
+
+As there is a trade-off between preserving the time series structure and having less noise, it is often the case that the most beneficial approach to forecasting, is doing so at both high and low granularities, to best assist both short-term and long-term decision-making.
+
+These multi-frequency views of the same variable form a temporal hierarchy and its forecasts have a simple requirement formed against them that is their cohesion: appropriate aggregates of the higher frequency forecasts need to match the lower frequency ones. This property can trivially be achieved by either ignoring the low frequency forecasts, and only utilising the high frequencies to construct all other frequencies by forecast aggregation, or going the other way, using only the lowest frequency forecasts to deconstruct the high frequency ones, based on past observational ratios.
+
+However, there are more sophisticated and less trivial solutions to this problem called \textbf{forecast reconciliation} methods. The more complex reconciliation methods do not ignore any of the information available from all the forecasts like the basic ones previously mentioned. This ensures that cohesion is achieved while best maintaining the precision of forecasts, the property which also equally matters alongside cohesion.
+
+Using the established theory of the methods of reconciliation of temporal hierarchical time series \cite{hyndmanforecasting} this paper proposes a theoretical way to utilise the \textbf{minimum trace} reconciliation process not solely for serving coherent forecasts, but with the purpose of producing more precise forecasts at any chosen aggregation level in any temporal hierarchy.
+
+The other contribution of this paper is empirical tests of how the proven theory holds in practice, using well known datasets and also artifical data, forecasted by multiple common time series forecasting models, across various hierarchies and granularities, with the empirical results interpreted by robust methodology such as statistical tests.
+
+We show that the theory has promise to being used in practice, even in cases when only a single frequency of a time series is of interest. Our approach allows the production of more accurate forecasts, not by using more sophisticated prediction models, but by using the same models within a temporal hierarchy, that is built solely for the reconciliation to happen with more individual forecasts, containing more structural information about the base frequency of interest.
+
+In cases where deviance is found from the theory, we investigate the potential root causes for the violation, producing sensible recommendations for when the theory may more safely be applied in practice.
+
+\noindent\rule{\textwidth}{0.4pt}
+
+The second chapter of this paper explains the established theory of hierarchical forecasting, its caveat's regarding temporal hierarchies and the state of the art reconciliation methodology worked out by Hyndman et al. \cite{hyndmanmint}. It provides a brief but complete overview of the topic, to allow for discussion of our contribution.
+
+The third chapter provides a formal mathematical proof of how adding intermediate aggregation levels into a time series hierarchy and reconciling cannot produce higher RMSE error values than the base hierarchy's reconciled forecasts would have produced, given that the incoherent forecasts are unbiased and a sufficiently accurate covariance matrix of the incoherent forecasts can be estimated.
+
+Having formalised a theory, the fourth chapter explores the applicability of it in practice, exercising it using temporal hierarchies built on top of individual, independent daily time series. The hierarcies are uniformly built to be 7 days wide, meaning the biggest aggregation possible is a weekly frequency. Forecasts are made and reconciled in several temporal hierarchies, and their resulting error metrics are analysed and statisically tested, producing honest results about the both the limits and possibilities of the theorem in real world applications.
+
+The last chapter interprets the overall results and gives an overview about the thesis' achievements and possible next steps of research and experimentation in the topic.
