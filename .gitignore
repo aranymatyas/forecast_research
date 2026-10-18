@@ -28,3 +28,10 @@ artifacts/
 config.json
 nb/dead_ends
 .kiro
+
+**.aux
+**.log
+**.out
+**.gz
+**.thm
+**.toc
