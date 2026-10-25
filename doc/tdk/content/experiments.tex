@@ -1,3 +1,401 @@
-\chapter{Experiments}
+\chapter{Experiments}\label{chapexp}
 
-To empirically test how the theorem holds in practice, we used a well-known dataset, and also an artifically generated one. In both cases, three different time series forecasting models were empoyed to produce the incoherent base forecasts.
+To empirically test how the theorem holds in practice we defined temporal hierarchies over the M4 dataset, and also an artifically generated one. In both cases, three different time series forecasting models were employed to produce the incoherent base forecasts. First the methodology of the experiments are explained, then the results are shown and interpreted.
+
+\section{Methodology}\label{methodology}
+
+\subsection{Generating the forecasts}
+
+The time series hierarchies evaluated for the theorem are temporal hierarchies built upon the daily subset of the M4 dataset. Each of the unique daily time series are treated independently, with various temporal hierarchies built upon them, each with a base period of seven, meaning the width of the summing matrices are exactly seven, which also means the largest aggregation possible is a weekly aggregation. The common aggregation levels across all the tested hierarchies are the daily and weekly level, also called the \emph{bottom} and \emph{top}. This means all hierarchies are evaluated by their error metrics at these two aggregation levels. The types of hierarchies evaluated can be described as
+
+\begin{itemize}
+\item \textbf{Minimal hierarchy}: the hierarchy containing exactly daily and weekly aggregations. Its summing matrix can be seen in \ref{eq:Smin}.
+\item \textbf{Single step hierarchies}: hierarchies which contain exactly one intermediate aggregation between the top and bottom levels, materializing in exactly one summing row. All possible summing rows which are not present in either top or bottom aggregation levels correspond to exactly one unique hierarchy that contains the intermediate row. The number of possible hierarchies is 119 ($=2^7-7-1-1$). One of them can be seen in \ref{eq:S1s}
+\item \textbf{Three step hierarchies}: hierarchies which contain exactly three unique intermediate aggregations between the top and bottom levels. Since the amount of possible hierarchies producable this way are not feasible to evaluate, a subset of thirty were chosen randomly. One of them can be seen in \ref{eq:S3s}
+\end{itemize}
+\noindent
+{\setlength{\arraycolsep}{3pt}\renewcommand{\arraystretch}{0.9}\small
+\begin{minipage}[t]{0.33\textwidth}
+\begin{equation}\label{eq:Smin}
+S_{min} = \begin{bmatrix}
+1 & 1 & 1 & 1 & 1 & 1 & 1 \\
+1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+0 & 1 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+0 & 0 & 0 & 0 & 1 & 0 & 0 \\
+0 & 0 & 0 & 0 & 0 & 1 & 0 \\
+0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+\end{bmatrix}
+\end{equation}
+\end{minipage}%
+\begin{minipage}[t]{0.33\textwidth}
+\begin{equation}\label{eq:S1s}
+S_{1s} = \begin{bmatrix}
+1 & 1 & 1 & 1 & 1 & 1 & 1 \\
+0 & 1 & 0 & 1 & 1 & 0 & 0 \\
+1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+0 & 1 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+0 & 0 & 0 & 0 & 1 & 0 & 0 \\
+0 & 0 & 0 & 0 & 0 & 1 & 0 \\
+0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+\end{bmatrix}
+\end{equation}
+\end{minipage}%
+\begin{minipage}[t]{0.33\textwidth}
+\begin{equation}\label{eq:S3s}
+S_{3s} = \begin{bmatrix}
+1 & 1 & 1 & 1 & 1 & 1 & 1 \\
+0 & 1 & 0 & 0 & 0 & 1 & 1 \\
+1 & 0 & 1 & 0 & 1 & 1 & 0 \\
+1 & 1 & 0 & 0 & 0 & 0 & 1 \\
+1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+0 & 1 & 0 & 0 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+0 & 0 & 0 & 0 & 1 & 0 & 0 \\
+0 & 0 & 0 & 0 & 0 & 1 & 0 \\
+0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+\end{bmatrix}
+\end{equation}
+\end{minipage}
+}
+
+The base forecasts are forecast by the same model for each of the aggregation levels in the hierarchies. The entire dataset is evaluated by three models independently: \textbf{AutoETS \cite{hyndman2008automatic}\cite{hyndman2008exponential}, AutoARIMA \cite{hyndman2008automatic} and Prophet \cite{taylor2018forecasting}}, each with their default hyperparameters. The validation set is exactly the last week of the data for each time series, hence the horizon is exactly 7 days at each granularity in the hierarchies. The train set is always the remaining tail of the time series.
+
+The covariance matrix estimation for the MinT reconciliation is done by the \emph{shrinkage} method \cite{schafershrinkage} using the models residuals from the train samples. Once the reconciled forecasts are ready, an \emph{RMSE} error value is calculated from them, only at the top and bottom aggregation levels. The RMSE value at the top level is calculated as the RMSE of the single forecast value compared to the single true value (i.e. the absolute difference between them). At the bottom level, the RMSE is calculated from the 7 forecast values against the 7 true values, resulting in a single RMSE.
+
+An example for how the forecasting and evaluation is done exactly is as follows: we take the daily time series $t$ and produce the aggregatated views according to the summing matrix of the hierarchy $h$, by flattening the time series by its base period of seven, then multiplying. Afterwards, the last week worth of data is stripped from each aggregation and kept for validation, then the model $m$ is fitted on the remaining train set at each aggregation level independently, and we make forecasts for 1 week. We take those forecasts and reconcile them with their shrinkage estimated covariance matrix to produce coherent, reconciled forecasts. Then those forecasts are used to produce RMSE values at top and bottom granularity. This results in a single RMSE value per time series, per model and per hierarchy for both top and bottom granularity.
+
+\subsection{Testing adherence at transitions}\label{subtransitions}
+
+The theorem discussed can be applied to reconciled forecasts generated by two hierarchies which are constrained by the fact that one of hierarchies' summing matrix may be derived by appending one or more additional rows to the other hierarchy's summing matrix. When comparing the reconciled forecasts, we specifically compare the RMSE values of said forecasts, and try to determine whether the hierarchy expansion produced lower or higher RMSE values at either top or bottom granularities. The comparable hierarchy/forecast pairs can be grouped into four distinct categories.
+
+\begin{itemize}
+\item \textbf{Minimal to single step hierarchy}: a transition going from the minimal hierarchy to a single step hierarchy, by appending the single intermediate row of the latter.
+\item \textbf{Minimal to three step hierarchy}: a transition going from the minimal hierarchy to a single step hierarchy, by appending the three intermediate rows of the latter.
+\item \textbf{Single step to three step hierarchy}: a transition going from a single step hierarchy to a three step hierarchy where the single intermediate summing row of the former appears in the three intermediate summing rows of the latter. I.e. the latter can be constructed by appending two additional rows to the former.
+\item \textbf{3 Single step hierarchies to 1 three step hierarchy}: a transition going from the average of the reconciled forecasts of 3 unique single step hierarchies to the three step hierarchy that contains exactly those intermediate levels which the 3 averaged hierarchies contain. The purpose of this transition is to evaluete the theorem at a higher level, seeing whether \emph{merging} hierarchies can achieve more precise reconciled forecasts
+\end{itemize}
+
+Each of these transitions are examined at both top and bottom granularity. Each kind of transition can be evaluated for single observation pair of a time series' reconciled forecasts produced by two hierarchies, resulting in a boolean value of whether the theorem holds for that single observation or not. However, for the experiments to produce more reliable and interpretable results, the Wilcoxon statistical test \cite{wilcoxon1945} was employed. Two sided tests are run for each individual transition pair per category per each time series resulting in a \emph{$p$-value} for each \emph{time series - model} combination per \emph{transition type} for both \emph{top and bottom} granularities.
+
+An example for how a single $p$-value result is formed is as follows. Take the time series $t$ which had base forecasts generated by the model $m$ and (for the sake of the example) want to generate the $p$-value for the "Minimal to single step hierarchy" transition at bottom granularity. We take every single RMSE differences of the Minimal hierarchy's reconciled RMSE error at the top level with each of the 119 single step hierarchy's reconciled RMSE error at the top level ($d=\text{RMSE}_{\text{1s}} - \text{RMSE}_{\text{minimal}}$). This results 119 RMSE deltas for which we run the two sided wilcoxon statistical test with the null hypothesis $H_0: \text{the median of the differences is zero}$.
+
+Each $p$-value corresponding to a (time series, model, transition type, granularity) combination, produced by the two-sided wilcoxon test on the RMSE differences $d$ are interpreted the following way with a fixed $\alpha$ value
+
+\begin{itemize}
+\item \textbf{Significant decrease.} If $p < 2\alpha$ and the median of $d$ is negative, the expansion of the hierarchy significantly decreased the RMSE. (Under symmetry the one-sided $p$-value in the favoured direction is $p/2$, so $p < 2\alpha$ is exactly the one-sided decision at level $\alpha$.) This signifies adherence to the theorem.
+\item \textbf{Significant increase.} If $p < 2\alpha$ and the median of $d$ is positive, the expansion of the hierarchy significantly increased the RMSE. This signifies violation of the theorem.
+\item \textbf{Stagnant.} If $p > \alpha$, the two-sided test fails to reject $H_0$ at level $\alpha$ and we classify the combination as stagnant: no significant evidence of a change in either direction.
+\end{itemize}
+
+Note that because the directional classification uses the threshold $2\alpha$ while the
+stagnancy classification uses $\alpha$, the three categories are not mutually exclusive: a combination with $\alpha < p < 2\alpha$ is counted both as stagnant and as a significant increase or decrease.
+
+\subsection{Additional caveats}
+
+In addition to the four transition types listed above an additional one was noted during the experiments called \textbf{Incoherent to reconciled}: it checks whether the reconciliation process itself could help improving the base forecast accuracy. This can be determined by calculating RMSE values from the base forecasts of the Minimal hierarchy (the base forecasts for bottom and top granularity are the same regardless of hierarchy), the same way they are done for any reconciled forecasts. For each (time series, model, granularity) combination we can determine whether the difference $d = \text{RMSE}_{\text{minimal,reco}} - \text{RMSE}_{\text{minimal,base}}$ is above or below zero. If it is below zero, then the reconciliation process using only the minimal hierarchy improved the forecast's accuracy, otherwise the process degraded it. The purpose of this unusual transition check is to see whether the theorem holds better or worse in cases when reconciliation seems to help with the forecast accuracy.
+
+\subsection{Artificial dataset}
+
+Alongside the M4 dataset, a fully synthetic daily dataset was generated to test the theorem on data whose components are known and controlled. The dataset consists of \textbf{1000 independent time series}, each spanning ten years of daily history (3652 days). Each generation is randomized by a unique seed value.
+
+Each series is assigned one of four \textbf{archetypes} (trend with weekly seasonality, the same with added yearly seasonality, damped trend, and stationary autoregressive), so that the pool is heterogeneous in its trend, seasonality and noise mixtures while every series stays smooth and seasonal enough to be genuinely forecastable by all three models. A series is built as the product of the following strictly positive components:
+
+\begin{itemize}
+\item \textbf{Base level}: a positive level spanning several orders of magnitude across series (drawn log-uniformly between roughly 10 and 10000), giving the pool a heterogeneous scale.
+\item \textbf{Linear (possibly damped) trend}: a relative annual growth factor; for the damped archetype the yearly increment is geometrically damped so the trend plateaus, and for the stationary archetype the trend is absent.
+\item \textbf{Weekly seasonality}: present in all series, built as a sum of Fourier harmonics (period seven, three harmonics) with random phases and amplitudes.
+\item \textbf{Yearly seasonality}: present only in the subset assigned the yearly archetype, built as a sum of Fourier harmonics (period 365.25, five harmonics).
+\item \textbf{AR(1) autocorrelated noise}: a stationary first-order autoregressive process, applied multiplicatively via exponentiation to keep values positive. The stationary archetype uses a stronger autocorrelation and higher innovation variance.
+\item \textbf{Geometric random walk}: a multiplicative, strictly positive unit-root component (the exponential of a cumulative sum of small shocks), present in all series. Unlike the stationary and seasonal components, this stochastic trend does not average out under seven-day aggregation, so it injects genuine, unbiased forecast uncertainty.
+\end{itemize}
+
+The experiment and evaluation process for the artificial dataset was the exact same as described above for the M4 dataset. The same minimal, single step and three step temporal hierarchies with a base period of seven were built on each series, the same three models (AutoETS, AutoARIMA and Prophet) produced the base forecasts, the same shrinkage-estimated MinT reconciliation was applied, and the resulting reconciled forecasts were evaluated with the same RMSE metric at the top and bottom granularities, feeding into the same transition-type-based Wilcoxon testing procedure.
+
+% TODO T/m relationship goes into the synthetic dataset to explain why its important that its long
+
+\subsubsection{The importance of history length}\label{subsec:history-length}
+
+A temporal hierarchy with base period $p$ has a summing matrix $S \in \mathbb{R}^{m \times n}$ whose bottom level already uses $n = p$ rows, so even the minimal hierarchy has $m \geq p + 1$. MinT, however, does not reconcile against the raw daily series: it operates on the flattened residual vectors, where each sample stacks one whole base period of errors into a single $m$-dimensional observation. Consequently, the number of observations $T$ available to estimate the $m \times m$ covariance $\mathbf{W}$ is not the number of training days, but
+
+\begin{equation}
+T = \frac{\text{train days}}{p}.
+\end{equation}
+
+Flattening therefore divides the usable sample count by $p$. With a base period of $p = 7$, ten years of daily history (\(\approx 3650\) days) collapses to only \(T \approx 520\) residual samples---exactly what a mere one-and-a-half years of plain daily data would provide. This matters because the sample covariance is singular whenever $T \le m$, and remains ill-conditioned for $T$ only modestly larger than $m$; shrinkage estimation \cite{schafershrinkage} is introduced precisely to restore a well-conditioned, invertible, positive-definite estimate of $\mathbf{W}$ in this small-sample regime. As a practical rule of thumb one still wants several times more samples than dimensions (on the order of $T > 3m$) for the estimate to be reliable, and since $m$ grows with every intermediate level we add, the history requirement scales as $T/m \propto p^{-2}$: longer base periods and taller hierarchies both consume the sample budget quadratically fast.
+
+This is the crucial caveat for temporal hierarchies, and the reason the synthetic dataset was generated with a long history. A short series does not merely yield a noisier reconciliation; as $T/m$ shrinks the covariance estimate becomes increasingly ill-conditioned \cite{schafershrinkage}, and although shrinkage keeps $\mathbf{W}$ invertible, it does so by biasing the estimate towards its diagonal target, blurring exactly the cross-level dependency structure the intermediate rows are supposed to contribute. The guaranteed PSD reduction then holds only for the true $\mathbf{W}$, not for its degraded estimate, so the theorem's benefit is eroded by estimation error. The long synthetic history keeps $T/m$ comfortably in the safe regime, isolating the theorem's behaviour from this estimation artifact.
+
+
+\section{Results}
+
+\subsection{Main statistics}
+
+With the methodology described, the experiments were ran resulting in a error table as is in Table~\ref{table:raw}. Each unique hierarchy produced exactly two RMSE values for the top and bottom granularities as it was described.
+
+\begin{table}
+\centering
+\caption{Samples from the raw RMSE errors table for the M4 dataset}\label{table:raw}
+\tiny
+\begin{tabular}{llllllllllll}
+\toprule
+\rotatebox{90}{ts} & \rotatebox{90}{model} & \rotatebox{90}{min\_inco\_bot} & \rotatebox{90}{min\_reco\_bot} & \rotatebox{90}{min\_inco\_top} & \dots & \rotatebox{90}{sst\_118\_bot} & \rotatebox{90}{sst\_119\_bot} & \rotatebox{90}{sst\_1\_top} & \rotatebox{90}{sst\_2\_top} & \dots \\
+\midrule
+D1 & AutoETS & 11.7248 & 11.9935 & 1.2915 & ... & 12.2243 & 12.1586 & 67.2626 & 66.4924 & ... \\
+D2 & AutoETS & 29.5234 & 29.4697 & 257.5704 & ... & 29.2012 & 29.3293 & 111.9469 & 101.2607 & ... \\
+... & ... &  ... & ... & ... & ... & ... & ... & ... & ... & ... \\
+D4227 & AutoETS & 599.6882 & 599.51 & 3512.6672 & ... & 599.1101 & 596.95 & 3317.8251 & 3348.4744 & ... \\
+D1 & AutoARIMA & 11.9310 & 12.0827 & 28.2370 & ... & 12.2161 & 12.1412 & 68.8023 & 68.2231 & ... \\
+D2 & AutoARIMA & 29.5229 & 29.2539 & 306.9945 & ... & 28.9839 & 28.8781 & 109.9633 & 1.3826 & ... \\
+... & ... & ... & ... & ... & ... & ... & ... & ... & ... & ... \\
+D4227 & AutoARIMA & 588.3276 & 588.7985 & 3043.4790 & ... & 588.7204 & 587.8387 & 3179.2701 & 3205.2047 & ... \\
+D1 & Prophet & 31.4749 & 35.4058 & 107.6206 & ... & 36.0489 & 36.0493 & 241.1583 & 242.4529 & ... \\
+D2 & Prophet & 74.2249 & 95.1045 & 7.2244 & ... & 96.6847 & 96.3593 & 648.2894 & 656.4236 & ... \\
+... & ... & ... & ... & ... & ... & ... & ... & ... & ... & ... \\
+D4227 & Prophet & 1014.5319 & 984.5263 & 9389.9498 & ... & 984.8288 & 983.4225 & 6487.8653 & 6475.59 & ... \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Out of these raw error values, we could calculate several statistics of how the different hierarchy types established behave, the Table~\ref{table:mean} shows the mean errors. The \textbf{min\_inco\_bot/top} and \textbf{min\_reco\_bot/top} are the exact same as the values in the raw errors table, because only a single hierarchy is minimal. The other columns hold proper mean values: the \textbf{1step\_bot/top} values are the ones that are averaged from the 119 unique single step hierarchies' RMSE values for each time series at bottom and top granularity, the \textbf{3step\_bot/top} column holds the mean values from the 30 random hierarchies extended with three intermediate rows similarly. The \textbf{3c\_avg\_bot/top} columns hold mean of the error values which are produced by calculating the RMSE of the average forecast value by the three single step hierarchies which contain exactly those three intermediate rows that are in each of the thirty three step hierarchies we used.
+
+\begin{table}
+\centering
+\caption{Samples of mean RMSE statistics per hierarchy type at different frequencies}\label{table:mean}
+\tiny
+\begin{tabular}{lllrrrrrrrrr}
+\toprule
+\rotatebox{90}{ts} & \rotatebox{90}{model} & \rotatebox{90}{min\_inco\_bot} & \rotatebox{90}{min\_reco\_bot} & \rotatebox{90}{min\_inco\_top} & \rotatebox{90}{min\_reco\_top} & \rotatebox{90}{1step\_bot} & \rotatebox{90}{1step\_top} & \rotatebox{90}{3step\_bot} & \rotatebox{90}{3step\_top} & \rotatebox{90}{3c\_avg\_bot} & \rotatebox{90}{3c\_avg\_top} \\
+\midrule
+D1 & AutoETS & 11.72 & 11.99 & 1.29 & 65.41 & 12.23 & 67.38 & 12.19 & 67.01 & 12.23 & 71.07 \\
+D2 & AutoETS & 29.52 & 29.47 & 257.57 & 111.73 & 29.28 & 106.36 & 29.48 & 108.18 & 29.28 & 104.01 \\
+... & ... & ... & ... & ... & ... & ... & ... & ... & ... & ... & ... \\
+D4227 & AutoETS & 599.69 & 599.50 & 3512.67 & 3280.48 & 597.93 & 3267.90 & 592.02 & 3223.73 & 597.59 & 3291.47 \\
+D1 & AutoARIMA & 11.93 & 12.08 & 28.24 & 66.40 & 12.23 & 67.70 & 12.16 & 66.86 & 12.22 & 71.30 \\
+D2 & AutoARIMA & 29.52 & 29.25 & 306.99 & 108.16 & 28.91 & 99.80 & 28.77 & 94.74 & 28.88 & 97.51 \\
+... & ... & ... & ... & ... & ... & ... & ... & ... & ... & ... & ... \\
+D4227 & AutoARIMA & 588.33 & 588.80 & 3043.48 & 3228.59 & 588.53 & 3224.89 & 587.60 & 3216.35 & 588.50 & 3252.66 \\
+D1 & Prophet & 31.47 & 35.41 & 107.62 & 245.15 & 35.92 & 248.82 & 36.14 & 250.31 & 35.94 & 262.75 \\
+D2 & Prophet & 74.22 & 95.10 & 7.22 & 647.85 & 96.07 & 654.82 & 96.60 & 659.14 & 96.16 & 642.04 \\
+... & ... & ... & ... & ... & ... & ... & ... & ... & ... & ... & ... \\
+D4227 & Prophet & 1014.53 & 984.53 & 9389.95 & 6483.95 & 983.16 & 6473.65 & 983.16 & 6473.88 & 983.71 & 6530.54 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tables with the same exact structure were be produced for the synthetic dataset as well. As it was established in the methodology section, we defered using the mere statistics of the error values to produce conclusions about the applicability of the theorem, and rather used the Wilcoxon statistical test.
+
+What was tested was the individual tendencies of time series-model pairs at each of the 4 transitions defined in Section~\ref{subtransitions} per granularity. The possible tendencies are also described there, and they will be referred to as \emph{decreasing}, \emph{increasing}, \emph{stagnating} tendencies. The significance level used for determining the tendencies is chosen to be $\alpha = 0.05$.
+
+Since the theorem proved states that at either of the defined transitions we should expect the tendency to not be \emph{increasing}, we say a (series, model, granularity, transition) tuple adheres to the theorem if it is either categorized as \emph{decreasing} or \emph{stagnating} by the two-sided Wilcoxon test. After these adherence flags are produced, the results can be aggregated per dataset-model pair or just by datasets, resulting in ratios of adherence at certain transitions and granularities. These exact adherence ratios can be viewed in Table~\ref{table:ratios} for the two distinct datasets broken down by model used, as well as in total. The abbreviations of the transitions are resolved as
+
+\begin{itemize}
+    \item \textbf{min-to-single} means \textbf{Minimal to single step hierarchy}
+    \item \textbf{min-to-triple} means \textbf{Minimal to three step hierarchy}
+    \item \textbf{single-to-triple} means \textbf{Single step to three step hierarchy}
+    \item \textbf{singles-to-merged} means \textbf{3 Single step hierarchies to 1 three step hierarchy}
+\end{itemize}
+
+\begin{table}
+\centering
+\caption{Ratios of series which adhere to the theorem per dataset tested as model used. Highest values per row and granularity are underlined}\label{table:ratios}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{Bottom} & \multicolumn{4}{c}{Top} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+ & \rotatebox{90}{min-to-single} & \rotatebox{90}{min-to-triple} & \rotatebox{90}{single-to-triple} & \rotatebox{90}{singles-to-merged} & \rotatebox{90}{min-to-single} & \rotatebox{90}{min-to-triple} & \rotatebox{90}{single-to-triple} & \rotatebox{90}{singles-to-merged} \\
+\midrule
+M4 total & \underline{0.5332} & 0.5239 & 0.4940 & 0.5256 & 0.5770 & 0.5657 & 0.5339 & \underline{0.6426} \\
+M4 by AutoETS & \underline{0.5399} & 0.5084 & 0.4604 & 0.5058 & 0.5985 & 0.5630 & 0.5098 & \underline{0.6317} \\
+M4 by AutoARIMA & \underline{0.4989} & 0.4769 & 0.4393 & 0.4729 & 0.5652 & 0.5361 & 0.4994 & \underline{0.6141} \\
+M4 by Prophet & 0.5607 & 0.5862 & 0.5822 & \underline{0.5981} & 0.5673 & 0.5981 & 0.5926 & \underline{0.6820} \\
+Synthetic total & 0.8470 & \underline{0.8570} & 0.8470 & 0.8243 & \underline{0.6620} & 0.6547 & 0.6280 & 0.6410 \\
+Synthetic by AutoETS & 0.9010 & \underline{0.9240} & 0.9230 & 0.8850 & \underline{0.6560} & 0.6420 & 0.6150 & 0.6500 \\
+Synthetic by AutoARIMA & 0.8030 & \underline{0.8060} & 0.7820 & 0.7580 & \underline{0.6880} & 0.6750 & 0.6150 & 0.6830 \\
+Synthetic by Prophet & 0.8370 & \underline{0.8410} & 0.8360 & 0.8300 & 0.6420 & 0.6470 & \underline{0.6540} & 0.5900 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We note that the actual significance level $\alpha$ used for calculating these ratios does not seem to matter much. Proof of this can be viewed in Figure~\ref{fig:probability_vs_alpha} where we can see that the actual adherence ratio barely varies in function of the $\alpha$ value chosen, because of the inverse relationship between the definition of the decreasing and stagnating tendency.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{./figures/probability_vs_alpha.png}
+\caption{Ratios of series with the given tendency in function of the significance threshold for the min-to-single transition at top granularity}\label{fig:probability_vs_alpha}
+\end{figure}
+
+As it is visible, while the adherence levels seem generally above the 50\% threshold, they are much smaller for the M4 dataset than the synthetic one. In case of the M4 dataset many specific transition and model pairs bring the adherence percentages even down to 46\%, meaning the theorem does not seem to hold in that case at all. Having said that, there are genuinely better results if we specifically look at the forecasts by the Prophet model. All the transitions seem to produce better values at the top granularity in case of the M4 dataset, for which granularity the \emph{singles-to-merged} transition consistently seems to produce the highest level of adherence. At the bottom level, the \emph{min-to-single} transitions seems the best case.
+
+For the synthetic dataset, the adherence percentages are much higher, suggesting that in ideal forecasting situations the theorem holds significantly more often. Interestingly, the bottom granularity shows better results here unlike in the M4 dataset. When looking at the bottom granularity the \emph{min-to-triple} transitions seems the best approach, while at top granularity it is rather the \emph{min-to-single} transition.
+
+These ratios hid the exact tendency distributions per the different transitions for each of the datasets. A lower level view of these distributions for the \emph{min-to-single} transition can be viewed in Figure~\ref{fig:mosaic_bot_distribution} and in Figure~\ref{fig:mosaic_top_distribution} for bottom and top frequencies respectively, broken down my dataset and prediction model used. Generally it is true, that the intersection between the stagnating tendency and decreasing/increasing tendency is only marginal, meaning there is a rather clean distinction between the cases according to the Wilcoxon test. For the M4 dataset, in most cases, the increasing and decreasing portions are very similar in all, so the adherence mainly comes from the stagnating series counting towards the adherence.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{./figures/mosaic_bot_distribution.png}
+\caption{Mosaic plot where the X axis shows the different dataset model pairs, and the Y axis visualises the distribution of tendencies at min-to-single transition, bottom granularity}\label{fig:mosaic_bot_distribution}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{./figures/mosaic_top_distribution.png}
+\caption{Mosaic plot where the X axis shows the different dataset model pairs, and the Y axis visualises the distribution of tendencies at min-to-single transition, top granularity}\label{fig:mosaic_top_distribution}
+\end{figure}
+
+\subsection{Correlation between behaviour at transitions}
+
+Another interesting aspect to investigate is to not only look at the adherence at each transition separately, but to look at how the adherence correlates between the different transitions. We can check the correlation simply by calculating the Pearson correlation \cite{pearson1900} between the binary variables corresponding to the decreasing tendendy of each time series at all transitions and both granularities. These binary variables are the same tendency indicators per (series, granularity, transition) tuple that were established previously. In Figure~\ref{fig:phi_correlation} we can see the correlation matrix produced this way for the M4 dataset with all models.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{./figures/phi_correlation.png}
+\caption{Pearson correlation between decreasing tendencies at different transitions and granularities in the M4 dataset}\label{fig:phi_correlation}
+\end{figure}
+
+When looking at the correlation matrix it is evident that there is strong correlations between the decreasing tendency at different transitions, even through the different granularities. An important and calming discovery is that there are no negative correlation values present, meaning there is no trade-off in either the behaviour or the adherence of the time series. The top-left and bottom-right $4 \times 4$ submatrices show the correlations between the different transitions, but at the same hierarchy. In these, we can see that the strongest correlation is between the \emph{min-to-triple} and \emph{single-to-triple} transition, which could suggest that if the three step hierarchies provide useful temporal structural information for a time series, it will likely provide better information than any smaller hierarchy. At bottom granularity, the \emph{single-to-triple} and \emph{singles-to-merged} transitions show very strong correlation as well, potentionally signifying the same power of the three step hierarchies.
+
+If we look at the remaining two identical $4 \times 4$ submatrcies, those show the association between the different transitions through different granularities. The first three elements of the main axis of the submatrix are quite high, showing that the decreasing tendency at a fixed transition is likely to happen at both granularities at the same time.
+
+The Pearson correlation is not the only way correlation is worth being investigated. Figure~\ref{fig:jaccard_correlation} shows the similarity matrix produced by the pairwise Jaccard index \cite{jaccard1912} of the decreasing tendency binary variables. The two important aspects of this similarity coefficient are that its range is $[0, 1]$, with 1 indicating the highest similarity and that it ignores the cases when neither transitions decrease at a given pairwise comparison
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{./figures/jaccard_correlation.png}
+\caption{Jaccard similarity between decreasing tendencies at different transitions and granularities in the M4 dataset}\label{fig:jaccard_correlation}
+\end{figure}
+
+The structure of the submatrices are the same in this case as it was with Figure~\ref{fig:phi_correlation}. The strong similarity between the \emph{singles-to-merged} and \emph{single-to-triple} transition at bottom granularity is equally present here. The same bottom-left and top-right $4 \times 4$ submatrices also show the same main axis heavy structure we have seen already. Overall, because the overall structure of the values are the same as with Pearson correlation, we prove the notion that it is not the mutual absence, but the mutual presence that causes the high correlation between these decreases. The weaker Pearson correlation values also have higher corresponding Jaccard similarities (e.g., \emph{min-to-single} and \emph{singles-to-merged} at top granularity) further proving this idea.
+
+Another way to visualize the correlation of the decreasing tendencies, we can use an UpSet plot \cite{lex2014upset} which shows the proportions of which mutual presences of decreasing transitions are the most frequent across all the transition, granularity pairs, visible in Figure~\ref{fig:upset_total_m4} for the M4 dataset forecast by all models.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{./figures/upset_total_m4.png}
+\caption{UpSet plot where the individual sets are the decreases at certain transitions and granularities. The sizes tell the amount of time series in the M4 dataset which fall into each intersection of mutual decrease}\label{fig:upset_total_m4}
+\end{figure}
+
+From Figure~\ref{fig:upset_total_m4} we can see that 33.2\% of all the dataset's time series decrease at none of the transitions at neither granularities. This effectively means a third of the dataset \textbf{does not} strongly adhere to the theorem (though they may still adhere through stagnancy) no matter the transition nor the granularity it is examined at. The second biggest intersection is 18.9\% of time series that decrease at every transition and granularity at the same time. This two intersections make up just more than half of the total dataset, meaning the cases of mutual absence and presence for all eight transition, granularity pairs are the majority of all cases.
+
+The same UpSet plot for the synthetic dataset is in Figure~\ref{fig:upset_total_synth}. For the synthetic dataset, similar things can be said, although here the most dominant intersection is where the bottom granularity errors decreased at every transition. Still the second and third biggest intersections are the full mutual absence and presence cases, they make up over 40\% of series. All in all, the structure is very similar to the M4 dataset if we overlook the fact that the synthetic dataset has an advantage at the bottom level overall, as it was evident in Table~\ref{table:ratios}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{./figures/upset_total_synth.png}
+\caption{upset\_total\_synth}\label{fig:upset_total_synth}
+\end{figure}
+
+\subsection{Prefiltering the series}
+
+The adherence statistics can also be analysed after prefiltering the individual time series from the dataset-model pairs according to simple rules. The first rule we filter by is one connected with the previously mentioned \textbf{Incoherent to reconciled} transition. In Table~\ref{table:desc-ratios} we can read in the \emph{inco-to-reco} column the ratio of series for which the reconciled RMSE errors at given granularities are smaller than the incoherent errors, broken down by dataset and model. The other columns show the theorem adherence ratios after filtering for the decrease cases at the \emph{inco-to-reco} transition. The highest adherence ratios are highlighted per each row and granularity. The \emph{min-to-single} transition generally produces the highest conformance ratios for both granularities and datasets, resulting in numbers exceeding the ones previously seen in the unfiltered case, while at the same time there are some transitions with much lower ratios.
+
+\begin{table}
+\centering
+\caption{Adherence ratios after filtering for series which have decreased at the inco-to-reco transition, and the ratios of such decreases}\label{table:desc-ratios}
+\tiny
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+ & \multicolumn{5}{c}{Bottom} & \multicolumn{5}{c}{Top} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+ & \rotatebox{90}{inco-to-reco} & \rotatebox{90}{min-to-single} & \rotatebox{90}{min-to-triple} & \rotatebox{90}{single-to-triple} & \rotatebox{90}{singles-to-merged} & \rotatebox{90}{inco-to-reco} & \rotatebox{90}{min-to-single} & \rotatebox{90}{min-to-triple} & \rotatebox{90}{single-to-triple} & \rotatebox{90}{singles-to-merged} \\
+\midrule
+M4 total & 0.5293 & \underline{0.6893} & 0.5555 & 0.4581 & 0.4919 & 0.6564 & \underline{0.7296} & 0.6234 & 0.5425 & 0.6034 \\
+M4 by AutoETS & 0.5578 & \underline{0.6952} & 0.4822 & 0.3349 & 0.3875 & 0.6991 & \underline{0.7684} & 0.5994 & 0.4751 & 0.5747 \\
+M4 by AutoARIMA & 0.5439 & \underline{0.6034} & 0.4428 & 0.3326 & 0.3657 & 0.6880 & \underline{0.7171} & 0.5764 & 0.4873 & 0.5716 \\
+M4 by Prophet & 0.4862 & \underline{0.7786} & 0.7655 & 0.7397 & 0.7528 & 0.5822 & 0.6977 & \underline{0.7078} & 0.6887 & 0.6753 \\
+Synthetic total & 0.4053 & \underline{0.9037} & 0.8741 & 0.8412 & 0.8123 & 0.5217 & \underline{0.7061} & 0.6754 & 0.6422 & 0.6435 \\
+Synthetic by AutoETS & 0.3680 & \underline{0.8992} & 0.8883 & 0.8828 & 0.8338 & 0.4420 & \underline{0.5860} & 0.5475 & 0.5317 & 0.5747 \\
+Synthetic by AutoARIMA & 0.4050 & \underline{0.8617} & 0.8148 & 0.7481 & 0.7235 & 0.5140 & \underline{0.7082} & 0.6401 & 0.5545 & 0.6245 \\
+Synthetic by Prophet & 0.4430 & \underline{0.9458} & 0.9165 & 0.8916 & 0.8758 & 0.6090 & 0.7915 & \underline{0.7980} & 0.7964 & 0.7094 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{table:incr-ratios} shows the conformance ratios after the opposite filtration, for cases where the errors increased by the minimal hierarchy's reconciliation. The same highlightation is in place. Here we can see that outside of the \emph{singles-to-merged} transition, which produces acceptable conformance ratios, the other ones show much smaller ones.
+
+This filtered analysis gives us the notion that there are time series-model combinations which have such structure and relationship that reconciliation, even by a minimal hierarchy, can support its forecasts' accuracies, for which the expansions of the hierarchies can help even more.
+
+\begin{table}
+\centering
+\caption{Adherence ratios after filtering for series which have increased at the inco-to-reco transition}\label{table:incr-ratios}
+\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{Bottom} & \multicolumn{4}{c}{Top} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+ & \rotatebox{90}{min-to-single} & \rotatebox{90}{min-to-triple} & \rotatebox{90}{single-to-triple} & \rotatebox{90}{singles-to-merged} & \rotatebox{90}{min-to-single} & \rotatebox{90}{min-to-triple} & \rotatebox{90}{single-to-triple} & \rotatebox{90}{singles-to-merged} \\
+\midrule
+M4 total & 0.3578 & 0.4884 & 0.5342 & \underline{0.5634} & 0.2859 & 0.4556 & 0.5175 & \underline{0.7175} \\
+M4 by AutoETS & 0.3442 & 0.5414 & 0.6184 & \underline{0.6547} & 0.2049 & 0.4788 & 0.5903 & \underline{0.7637} \\
+M4 by AutoARIMA & 0.3746 & 0.5176 & 0.5663 & \underline{0.6005} & 0.2309 & 0.4474 & 0.5261 & \underline{0.7078} \\
+M4 by Prophet & 0.3545 & 0.4167 & 0.4332 & \underline{0.4517} & 0.3856 & 0.4451 & 0.4587 & \underline{0.6914} \\
+Synthetic total & 0.8084 & 0.8454 & \underline{0.8510} & 0.8325 & 0.6139 & 0.6321 & 0.6125 & \underline{0.6383} \\
+Synthetic by AutoETS & 0.9021 & 0.9447 & \underline{0.9463} & 0.9147 & 0.7115 & \underline{0.7168} & 0.6810 & 0.7097 \\
+Synthetic by AutoARIMA & 0.7630 & 0.8000 & \underline{0.8050} & 0.7815 & 0.6667 & 0.7119 & 0.6790 & \underline{0.7449} \\
+Synthetic by Prophet & 0.7504 & 0.7810 & 0.7917 & \underline{0.7935} & 0.4092 & 0.4118 & \underline{0.4322} & 0.4041 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The other prefiltering possible is done by selecting the single best model for each time series individually at a given granularity, by its base, incoherent forecast's error. This produces exactly one record for each of a single dataset's time series. We can look at the proportions of time series which decreased at the \emph{inco-to-reco} transition conditioned by whether or not the model used was the best out of the three or not in Figure~\ref{table:inco-to-reco-cond}. For the M4 dataset, there is no significant difference between the ratios, which means that the decrease at \emph{inco-to-reco} transition is mostly independent of whether the model is optimal for a specific time series or not. For the synthetic dataset, the differences however are more substential, signifying a bias where the suboptimal models' forecasts are more likely to be improved by the minimal hierarchy's reconciliation than otherwise.
+
+\begin{table}
+\centering
+\caption{Ratios of series which decreased at inco-to-reco transition at either granularities, conditioned on whether the model used had the best incoherent errors out of the three or not}\label{table:inco-to-reco-cond}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{r}{Bottom} & \multicolumn{2}{r}{Top} \\
+ & best & not best & best & not best \\
+\midrule
+M4 & 0.5245 & 0.4975 & 0.5491 & 0.6303 \\
+Synthetic & 0.4010 & 0.5094 & 0.3640 & 0.6259 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+After concluding that, at least in the case of the M4 dataset, the correlation between the two preconditions we defined is negligible. Table~\ref{table:best-model-ratios} shows the theorem adherence ratios for both datasets, with all possible combinations of the two preconditions defined: the first column indicates if we filtered the records to only include the best model at the given granularity per time series (i.e. \emph{yes}), or to only include the two worse models (i.e. \emph{no}), or if we did not apply this precondition (i.e. \emph{either}). The second column indicates whether we filtered the records to only contain series which had their RMSE errors decreased at the given granularity by the minimal hierarchy's reconciliation (i.e. \emph{decr}), or had their errors increased in the same fashion (i.e. \emph{incr}), or if we did not apply this precondition (i.e. \emph{either}). The other columns contain the same usual ratios of series which are either significantly decreasing, or stagnating at the given transition and granularity, after the application of the appropriate preconditions to the set of time series, resulting in the ratios of series which adhere to the theorem, being underlined in the known fashion, by selecting the largest ratio per row and granularity. The highest ratios per column and dataset are bolded to highlight the best precondition combinations to support the theorem conformance, while the ratios appearing in italic are the worst in this regard. The mean of the ratios at the different transition types are also calculated in the last two columns, and they have the column based highlighting as well for the largest and smallest ratios.
+
+Note that the 1st, 3rd, 4th, 10th, 13th and 14th rows of this table are the same as the 1st and 5th rows of the previous Table~\ref{table:ratios} Table~\ref{table:incr-ratios} and Table~\ref{table:desc-ratios}, showing how the whole of the datasets behave with no preconditions, and with preconditions coming from the \emph{inco-to-reco} transition.
+
+\begin{table}
+\centering
+\caption{Adherence ratios per transition and granularity for both datasets, with all the \emph{best model} and \emph{inco-to-reco} precondition combinations. Also showing the mean ratios of adherences at transitions per granularity}\label{table:best-model-ratios}
+\tiny
+\begin{tabular}{lllrrrrrrrrrr}
+\toprule
+ & & & \multicolumn{4}{c}{Bottom} & \multicolumn{4}{c}{Top} & & \\
+\cmidrule(lr){4-7}\cmidrule(lr){8-11}
+ & \rotatebox{90}{best model} & \rotatebox{90}{inco-to-reco} & \rotatebox{90}{min-to-single} & \rotatebox{90}{min-to-triple} & \rotatebox{90}{single-to-triple} & \rotatebox{90}{singles-to-merged} & \rotatebox{90}{min-to-single} & \rotatebox{90}{min-to-triple} & \rotatebox{90}{single-to-triple} & \rotatebox{90}{singles-to-merged} & \rotatebox{90}{bottom mean} & \rotatebox{90}{top mean} \\
+\midrule
+M4 & either & either & \underline{0.5332} & 0.5239 & 0.4940 & 0.5256 & 0.5770 & 0.5657 & 0.5339 & \underline{0.6426} & 0.5192 & 0.5798 \\
+M4 & yes & either & \underline{0.5160} & 0.4914 & 0.4514 & 0.4838 & 0.4802 & 0.4831 & 0.4653 & \underline{0.6189} & 0.4857 & 0.5119 \\
+M4 & no & either & 0.5418 & 0.5401 & 0.5153 & \underline{0.5465} & 0.6254 & 0.6070 & 0.5683 & \underline{0.6545} & 0.5359 & 0.6138 \\
+M4 & either & incr & 0.3578 & 0.4884 & 0.5342 & \underline{0.5634} & 0.2859 & 0.4556 & 0.5175 & \underline{0.7175} & 0.4859 & 0.4941 \\
+M4 & either & decr & \underline{0.6893} & 0.5555 & 0.4581 & 0.4919 & \underline{0.7296} & 0.6234 & 0.5425 & 0.6034 & 0.5487 & 0.6247 \\
+M4 & yes & incr & \textit{0.3313} & \textit{0.4791} & \textbf{0.5458} & \textbf{\underline{0.5697}} & \textit{0.2261} & \textit{0.4150} & 0.4853 & \underline{0.7141} & \textit{0.4815} & \textit{0.4601} \\
+M4 & no & incr & 0.3712 & 0.4931 & 0.5284 & \underline{0.5602} & 0.3324 & 0.4872 & 0.5426 & \textbf{\underline{0.7202}} & 0.4882 & 0.5206 \\
+M4 & yes & decr & \underline{0.6834} & 0.5025 & \textit{0.3658} & \textit{0.4060} & \underline{0.6889} & 0.5390 & \textit{0.4489} & \textit{0.5407} & 0.4894 & 0.5544 \\
+M4 & no & decr & \textbf{\underline{0.6923}} & \textbf{0.5816} & 0.5037 & 0.5344 & \textbf{\underline{0.7453}} & \textbf{0.6561} & \textbf{0.5788} & 0.6276 & \textbf{0.5780} & \textbf{0.6520} \\
+\midrule
+Synth & either & either & 0.8470 & \underline{0.8570} & 0.8470 & 0.8243 & \underline{0.6620} & 0.6547 & 0.6280 & 0.6410 & 0.8438 & 0.6464 \\
+Synth & yes & either & \underline{0.8330} & 0.8320 & 0.8200 & 0.7860 & 0.6350 & 0.6270 & 0.5970 & \underline{0.6460} & 0.8177 & 0.6262 \\
+Synth & no & either & 0.8540 & \underline{0.8695} & 0.8605 & 0.8435 & \underline{0.6755} & 0.6685 & 0.6435 & 0.6385 & 0.8569 & 0.6565 \\
+Synth & either & incr & 0.8084 & 0.8454 & \underline{0.8510} & 0.8325 & 0.6139 & 0.6321 & 0.6125 & \underline{0.6383} & 0.8343 & 0.6242 \\
+Synth & either & decr & \underline{0.9037} & 0.8741 & 0.8412 & 0.8123 & \underline{0.7061} & 0.6754 & 0.6422 & 0.6435 & 0.8578 & 0.6668 \\
+Synth & yes & incr & 0.8130 & 0.8347 & \underline{0.8414} & 0.8063 & 0.6258 & 0.6415 & 0.6211 & \textbf{\underline{0.6714}} & 0.8238 & 0.6400 \\
+Synth & no & incr & \textit{0.8061} & 0.8508 & \underline{0.8558} & \textbf{0.8457} & \textit{0.6045} & \underline{0.6245} & 0.6058 & 0.6120 & 0.8396 & 0.6117 \\
+Synth & yes & decr & \underline{0.8628} & \textit{0.8279} & \textit{0.7880} & \textit{0.7556} & \underline{0.6511} & \textit{0.6016} & \textit{0.5549} & \textit{0.6016} & \textit{0.8086} & \textit{0.6023} \\
+Synth & no & decr & \textbf{\underline{0.9238}} & \textbf{0.8968} & \textbf{0.8673} & 0.8403 & \textbf{\underline{0.7227}} & \textbf{0.6978} & \textbf{0.6686} & 0.6561 & \textbf{0.8821} & \textbf{0.6863} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+From the item highlighting, it is apparent for both the M4 and the synthethic dataset, that if the goal is reaching the highest theorem conformance at a given granularity, the best preconditioning approach is to filter for cases when the model used for producing the base forecasts was suboptimal, and for cases where reconciling with the minimal hierarchy already produced more accurate forecasts than the base ones. For the M4 dataset, the adherence reached higher levels at the top frequency, while for the synthetic dataset, it was the bottom frequency that did so. Notably, in the ideal conditions provided by the synthetic dataset, the highest recorded conformance ratio was achieved in this precondition case as well, with a value reaching above 92\%. The mean ratios values also support this at both granularities for either of the datasets.
+
+On the other hand the worst cases of deviance from the theorem seem to appear as we filter the records for ones where the most optimal model is used for the time series. In the synthetic dataset there is strong evidence that the worst case is when the decrease at \emph{inco-to-reco} condition is also in place, while for the M4 dataset, the worst ratios are split between the increase and decrease cases of \emph{inco-to-reco}. When looking at the mean of the ratios, this duality is still visible: for the real dataset, the worst case is when the best model was used, whose base forecasts were already degraded by reconciliation with the minimal hierarchy.

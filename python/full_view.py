@@ -2,6 +2,7 @@ from typing import Any, Callable, Literal, Self, Sequence, overload
 from dataclasses import dataclass
 from itertools import product
 from enum import StrEnum, auto
+import pathlib
 
 import pandas as pd
 import numpy as np
@@ -101,6 +102,23 @@ class Event:
         return GivenEvent(self, other)
 
     I = given
+
+
+    def as_desc(self, desc: str):
+        return ProxyEvent(self, desc)
+
+
+class ProxyEvent(Event):
+    def __init__(self, ev: Event, desc: str) -> None:
+        self.ev = ev
+        self._desc = desc
+
+    def decision_at(self, alpha: float):
+        return self.ev.decision_at(alpha)
+
+    @property
+    def p_values(self):
+        return self.ev.p_values
 
 
 class NotEvent(Event):
@@ -237,7 +255,7 @@ class P:
         self.probability = samples.data.sum() / len(samples.data)
 
     def __float__(self):
-        return self.probability
+        return float(self.probability)
 
     def __repr__(self) -> str:
         return f'P({self.desc}) = {self.probability:.5f}'
@@ -249,7 +267,7 @@ class Corr:
         self.phi = samples.data.corr(other_samples.data)
 
     def __float__(self):
-        return self.phi
+        return float(self.phi)
 
     def __repr__(self) -> str:
         return f'corr({self.desc_1} , {self.desc_2}) = {self.phi:.5f}'
@@ -277,6 +295,29 @@ class CombinePValues():
 
     def __repr__(self) -> str:
         return f'{self.method} combined p value of {self.event_desc} event is {self.combined_p}'
+
+
+class BestSelector(Event):
+    """Selects, for each unique ``ts`` within ``dataset``, the single row whose
+    model produced the lowest ``min_inco_{granularity}`` error.
+    """
+
+    def __init__(self, dataset: Dataset, granularity: Granularity) -> None:
+        self._desc = f'[best model by min_inco at {granularity} | {dataset.desc}]'
+        error_col = f'min_inco_{granularity}'
+
+        mask = pd.Series(False, index=COMPLETE_DF.index)
+
+        in_dataset = dataset.decision_at(self.DEFAULT_ALPHA)
+        subset = COMPLETE_DF.loc[in_dataset, ['ts', error_col]]
+        if not subset.empty:
+            best_idx = subset.groupby('ts')[error_col].idxmin()
+            mask.loc[best_idx] = True
+
+        self.mask = mask
+
+    def decision_at(self, alpha: float):
+        return self.mask
 
 
 class EventList(Sequence):
@@ -362,10 +403,15 @@ class CompleteView:
             {d: {m: avg_em_fetcher(d,m) for m in Model} for d in Dataset}
         )
 
-        self.make_df_of_errors()
-        self.make_df_binary_cols()
-        global COMPLETE_DF
-        COMPLETE_DF = self._df
+
+        if not pathlib.Path('cv/complete_view.csv').exists():
+            self.make_df_of_errors()
+            self.make_df_binary_cols()
+            global COMPLETE_DF
+            COMPLETE_DF = self._df
+            self._df.to_csv('cv/complete_view.csv')
+        else:
+            self._df = COMPLETE_DF
 
     def make_df_of_errors(self):
         dfs = []

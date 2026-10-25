@@ -1,6 +1,8 @@
-\chapter{Hierarchical Forecast Reconciliation}\label{chap:background}
+\chapter{Background}\label{chap:background}
 
-\section{Cross-sectional Hierarchies}\label{sec:crosssectional}
+\section{Hierarchical Forecast Reconciliation}
+
+\subsection{Cross-sectional Hierarchies}\label{sec:crosssectional}
 
 Before discussing time series structured in a \textbf{temporal hierarchy}, which is the core concept used in this paper, we introduce hierarchical time series in a \textbf{cross-sectional hierarchy}, which is the classic case for hierarchical forecasting.
 
@@ -36,7 +38,7 @@ A small illustrative hierarchy is shown in Figure~\ref{fig:crosssectional}. The 
 
 The naive approaches to producing coherent forecasts are the \textbf{bottom-up} method, where only the most disaggregated series are forecast and then summed upwards, and the \textbf{top-down} method, where only the most aggregated time series is forecast and then split downwards according to historical proportions. These simple methods only treat the hierarchy structure as a post processing step applied after forecasting, and therefore both approaches discard useful information: bottom-up ignores the often cleaner and more stable signal of the aggregate series, while top-down discards all the detail of the individual series \cite{hyndmanforecasting}. Proper \textbf{forecast reconciliation} methods instead forecast \emph{every} series in the hierarchy independently, and then optimally adjusts these forecasts so that they become coherent, utilising the defined hierarchy, drawing on information from all levels simultaneously.
 
-\section{Formalism}\label{sec:formalism}
+\subsection{Formalism}\label{sec:formalism}
 
 We now show the formalism for capturing such hierarchical structures. Let $\mathbf{b} \in \mathbb{R}^n$ denote the vector of ground truth values at the \textbf{bottom level} (the most disaggregated series), where $n$ is the number of bottom-level series. The full vector of true values across \emph{all} levels of the hierarchy, stacked top-to-bottom and left-to-right, is $\mathbf{y} \in \mathbb{R}^m$, where $m \geq n$ is the total number of series across all levels. The two are related through the \textbf{summing matrix} $\mathbf{S} \in \mathbb{R}^{m \times n}$, which codes the hierarchy/tree structure:
 
@@ -63,7 +65,7 @@ The first row sums all four bottom series into the total, the next two rows form
 
 Before the reconciliation, we first produce \textbf{base forecasts} $\hat{\mathbf{y}} \in \mathbb{R}^m$ by forecasting each series independently, with any arbitrary forecasting model, disregarding the hierarchy structure. These forecasts in general are \textbf{incoherent}: the base forecast of the total will not generally equal the sum of the base forecasts of the bottom series, because the models were fitted separately. The role of reconciliation is to map the incoherent forecasts $\hat{\mathbf{y}}$ to coherent forecasts $\tilde{\mathbf{y}}$ such that some reconciled bottom level $\tilde{\mathbf{b}}$ exists, and satisfies $\tilde{\mathbf{y}} = \mathbf{S}\tilde{\mathbf{b}}$, guaranteeing that the hierarchy constraints are fulfilled.
 
-\section{Temporal Hierarchies}\label{sec:temporal}
+\subsection{Temporal Hierarchies}\label{sec:temporal}
 
 A \textbf{temporal hierarchy} applies similar formalism to a \emph{single} time series observed at different frequencies \cite{hyndmanforecasting}. Instead of relating distinct series by geography or some other rule, we relate different \textbf{temporal aggregations} of the same series to each other. Starting from a series observed at some high frequency, we construct lower-frequency series by summing certain selections of higher granularity observations, and we impose that each aggregate equals the sum of the finer observations it contains.
 
@@ -101,7 +103,7 @@ The crucial difference from cross-sectional hierarchies is that in a temporal hi
 
 Another important difference is that fewer model fittings are done in temporal hierarchies. In this example only three are done, but then each of the fitted models are used to forecast distinct number of steps: when the annual time series has a single next step forecast by the model fitted on the annual data, the bottom level will need to have four steps forecast by the model fitted on the quaterly data. In general, if the temporal hierarchy tree has $l$ levels and $w_i$ is the number of nodes in each level, where $0<i<l$, then $l$ models are fit, and each of them produces some $K \cdot w_i$ consecutive forecasts, resulting in $K$ sets of hierarchical forecasts.
 
-\subsection{Flattening Forecasts into a Hierarchy}\label{subsec:flattening}
+\subsubsection{Flattening Forecasts into a Hierarchy}\label{subsec:flattening}
 
 Although a temporal hierarchy shares its summing matrix with a cross-sectional one, it requires an additional \textbf{flattening} step before the formalism of Section~\ref{sec:formalism} can be applied. This is because the nodes of a temporal hierarchy can not directly be associated with distinct time series forecast for uniform horizons by uniquely fitted models, as it is the case in regular cross-sectional hierarchies. Rather, the different aggregation levels will have different quantities of forecast values, so they do not immediately line up with the fixed-size vector $\hat{\mathbf{y}} \in \mathbb{R}^m$ that reconciliation expects.
 
@@ -115,7 +117,7 @@ They are \emph{virtual} because if we take the last element of the vector $\hat{
 
 Over a longer horizon of several base periods, each base period contributes one such flattened row, so that every virtual variable accumulates the same number of samples. This produces a rectangular matrix of forecasts whose rows are the virtual variables and whose columns are the base periods, from which the covariance $\mathbf{W}$ across levels can be estimated exactly as it could be in the cross-sectional case.
 
-\section{MinT Reconciliation}\label{sec:mint}
+\subsection{MinT Reconciliation}\label{sec:mint}
 
 The MinT (\textbf{Min}imum \textbf{T}race) method of \cite{hyndmanmint} is the reconciliation approach used throughout this work. It casts reconciliation as a \textbf{generalised least squares (GLS)} regression. If $\mathbf{b}$ is the ground truth values of the bottom level, we can write the incoherent base forecasts as a noisy observation of the coherent structure,
 
@@ -137,7 +139,7 @@ The full reconciled forecast across all levels is then obtained by applying the 
 
 Geometrically, $\mathbf{P}$ is an oblique projection of the incoherent base forecasts onto the coherent subspace $\{\mathbf{S}\mathbf{b} : \mathbf{b} \in \mathbb{R}^n\}$: it adjusts the base forecasts by the smallest amount, in the GLS sense weighted by $\mathbf{W}^{-1}$, so that they become coherent \cite{hyndmanmint}. Under the assumption that the base forecasts are \textbf{unbiased}, \cite{hyndmanmint} show that this estimator is itself unbiased and, among all linear coherent reconciliations, \emph{minimises the total variance of the reconciled forecast errors}, i.e.\ the trace of their covariance matrix $\mathbf{S}\mathbf{P}\mathbf{W}\mathbf{P}'\mathbf{S}'$. This trace-minimisation property is the origin of the name MinT.
 
-\section{Estimating the Covariance Matrix}\label{sec:covariance}
+\subsection{Estimating the Covariance Matrix}\label{sec:covariance}
 
 The MinT estimator requires the base forecast error covariance $\mathbf{W}$, which is unknown in practice and must be estimated from in-sample one-step-ahead forecast errors. The quality of this estimate is critical: the entire optimality of MinT rests on using the \emph{true} $\mathbf{W}$, so a poor estimate degrades the precision of the reconciled forecasts \cite{hyndmanmint}. Estimating $\mathbf{W}$ is difficult because the full matrix is of size $m^2$, while the number of samples available to estimate them is comparatively small, especially in temporal hierarchies. This is because the residual samples need to be flattened exactly like the forecasts, which means that the number of residuals per virtual variable becomes the total length of the time series divided by the base period, generally meaning that wider/longer temporal hierarchies have more difficult to estimage covariance matrices. What this results in, in practice is that the sample covariance $\hat{\mathbf{W}}$ becomes noisy and may even be rank-deficient, which immediately breaks minT, since then $\hat{\mathbf{W}}^{-1}$ does not exist.
 
@@ -150,3 +152,35 @@ The estimator recommended by \cite{hyndmanmint}, and used as the default in this
 \end{equation}
 
 where $\hat{\mathbf{W}}_D$ is the diagonal of the sample covariance $\hat{\mathbf{W}}$, and $\lambda \in [0,1]$ is a shrinkage intensity chosen analytically from the data. The shrinkage estimator interpolates between the stable but correlation-blind diagonal target and the informative but noisy full sample covariance, retaining the most reliable cross-level correlations while regularising the rest. In the empirical evaluation of \cite{hyndmanmint}, this estimator, denoted MinT(Shrink), consistently outperformed the OLS, WLS and full-sample alternatives, which is why it is adopted as the standard choice throughout this thesis.
+
+\section{Wilcoxon test}
+
+The Wilcoxon signed-rank test \cite{wilcoxon1945} is a non-parametric statistical test for assessing whether two paired samples are drawn from distributions with the same location. This statistical test is the one that is heavily employed in this research
+
+The Wilcoxon test is the non-parametric counterpart of the paired Student's $t$-test \cite{student1908}: both operate on the differences within matched pairs, but whereas the $t$-test assumes those differences are normally distributed, the Wilcoxon test replaces that assumption with far weaker ones \cite{hollander2013nonparametric}:
+
+\begin{itemize}
+\item \textbf{Paired observations.} The data consist of genuinely matched pairs, and the differences $d_i$ are mutually independent across pairs.
+\item \textbf{Ordinal differences.} There is an order defined for the differences of the pairs.
+\item \textbf{Symmetry.} The distribution of the differences is assumed symmetric about its median.
+\end{itemize}
+
+Because it depends only on ranks, the test is robust to outliers and to heavy-tailed or skewed difference distributions, situations in which the $t$-test can be misleading. The same rank-based nature is also its chief limitation: the test is sensitive to the \emph{direction} and \emph{consistency} of the differences but deliberately discards information about their \emph{magnitude}.
+
+The test works in the following way. Given $N$ paired observations $(x_i, y_i)$, we form the differences $d_i = x_i - y_i$. The test examines the location of the distribution of these differences. In the two-sided formulation, the null and alternative hypotheses are
+
+\begin{align}
+H_0&:\quad \text{the median of } d_i \text{ is zero,} \nonumber \\
+H_1&:\quad \text{the median of } d_i \text{ is not zero.}
+\end{align}
+
+The procedure converts the differences into signed ranks, which is the mechanism that makes it distribution-free \cite{hollander2013nonparametric}:
+
+\begin{enumerate}
+\item Discard any pairs with $d_i = 0$ and let $n$ be the number of remaining non-zero differences.
+\item Rank the differences by their absolute value $|d_i|$, assigning rank $1$ to the smallest and rank $n$ to the largest; tied magnitudes receive the average of the ranks they span.
+\item Reattach to each rank the sign of its difference, producing signed ranks.
+\item Sum the ranks of the positive differences into $W^{+}$ and the ranks of the negative differences into $W^{-}$. The test statistic is $W = \min(W^{+}, W^{-})$.
+\end{enumerate}
+
+Under $H_0$ the positive and negative signed ranks are exchangeable, so $W^{+}$ and $W^{-}$ have the same expected value $\tfrac{n(n+1)}{4}$. A large imbalance between them, equivalently a small $W$, is unlikely under the null and constitutes evidence against it. The $p$-value is the probability of observing a statistic at least as extreme as $W$ under $H_0$. For small $n$ this is computed from the exact distribution of signed-rank sums, while for larger $n$ a normal approximation to $W$ is used \cite{hollander2013nonparametric}.

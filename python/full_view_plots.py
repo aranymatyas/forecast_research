@@ -173,6 +173,7 @@ def mosaic(
     label_min_height: float = 0.06,
     label_min_width: float = 0.02,
     ignore_none: bool = False,
+    x_tickangle: float | None = None,
 ) -> go.Figure:
     """Build a mosaic (Marimekko) diagram from ``EventSamples``.
 
@@ -221,6 +222,11 @@ def mosaic(
         axis) are dropped before plotting. Neither axis then shows a ``'none'``
         column or segment, and widths / conditional heights are recomputed over
         the remaining units only.
+
+    x_tickangle
+        Rotation angle (in degrees) for the bottom X-axis tick labels. When
+        ``None`` (default) plotly chooses the angle automatically. Set e.g.
+        ``45`` or ``90`` to rotate long X cell labels so they do not overlap.
 
     Returns
     -------
@@ -369,6 +375,7 @@ def mosaic(
             ticktext=x_tick_txt,
             showgrid=False,
             zeroline=False,
+            tickangle=x_tickangle,
         ),
         # Secondary top axis: cumulative percentage markers across the width.
         xaxis2=dict(
@@ -852,6 +859,7 @@ def upset(
     sort_by: Literal["size", "degree"] = "size",
     sort_ascending: bool = False,
     min_size: int = 1,
+    max_intersections: int | None = None,
     include_none: bool = False,
     show_set_sizes: bool = True,
     show_percentages: bool = True,
@@ -895,6 +903,12 @@ def upset(
     min_size
         Drop combinations with fewer than this many units. Default ``1`` hides
         empty combinations only; set ``0`` to keep everything that occurs.
+    max_intersections
+        Keep only the top ``max_intersections`` combinations after sorting,
+        limiting the number of intersection bars (and dot-matrix columns)
+        drawn. Default ``None`` draws every combination. Because truncation
+        happens after the sort, ``sort_by='size'`` keeps the largest
+        intersections while ``sort_by='degree'`` keeps the highest-degree ones.
     include_none
         Keep the catch-all ``'none'`` combination (units matching no event).
         Default ``False`` drops it, since it has degree 0 and no dots.
@@ -947,6 +961,12 @@ def upset(
         raise ValueError("sort_by must be 'size' or 'degree'")
     combos.sort(key=key, reverse=not sort_ascending)
 
+    # Limit to the top-N combinations (after sorting) if requested.
+    if max_intersections is not None:
+        if max_intersections < 1:
+            raise ValueError("max_intersections must be >= 1")
+        combos = combos[:max_intersections]
+
     combo_labels = [c[0] for c in combos]
     combo_indices = [c[1] for c in combos]
     combo_sizes = [c[2] for c in combos]
@@ -965,7 +985,7 @@ def upset(
             cols=2,
             column_widths=[0.22, 0.78],
             row_heights=[0.6, 0.4],
-            horizontal_spacing=0.04,
+            horizontal_spacing=0.01,
             vertical_spacing=0.04,
             shared_xaxes=False,
             specs=[
@@ -1117,6 +1137,7 @@ def upset(
         tickvals=list(range(n_events)),
         ticktext=row_labels,
         range=[-0.5, n_events - 0.5],
+        ticklabelstandoff=22,
         showgrid=False,
         zeroline=False,
         row=matrix_rc[0],
@@ -1125,9 +1146,13 @@ def upset(
 
     if setbar_rc is not None:
         # Set-size bars share the event rows; reverse x so bars grow leftward.
+        # Pin the range to [max, 0] (reversed) so a bar of size 0 ends exactly
+        # at the subplot's right edge -- right up against the event labels on
+        # the matrix -- instead of leaving Plotly's default autorange padding.
+        max_set = max(set_sizes) if set_sizes else 1
         fig.update_xaxes(
             title_text="Set size",
-            autorange="reversed",
+            range=[max_set, 0],
             row=setbar_rc[0],
             col=setbar_rc[1],
         )
