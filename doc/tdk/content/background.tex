@@ -4,11 +4,11 @@
 
 \subsection{Cross-sectional Hierarchies}\label{sec:crosssectional}
 
-Before discussing time series structured in a \textbf{temporal hierarchy}, which is the core concept used in this paper, we introduce hierarchical time series in a \textbf{cross-sectional hierarchy}, which is the classic case for hierarchical forecasting.
+Before discussing time series structured in a \textbf{temporal hierarchy}, which is the core concept used in this paper, we introduce hierarchical time series in a \textbf{cross-sectional hierarchy}, the canonical case for hierarchical forecasting \cite{hyndmanmint}.
 
-A cross-sectional hierarchy describes a known aggregation structure relating a collection of distinct time series. A frequently used example is the forecasting of Australian domestic tourism flows \cite{hyndmanmint}. The total number of visitor nights spent in Australia can be disaggregated by geographical region: the national total splits into states, states split into zones, and zones split into individual tourism regions. The constraint that gives the collection its structure is simple: at every point in time, each parent series is exactly the sum of its children. The forecast of total Australian tourism should equal the sum of the state forecasts, which should in turn equal the sum of the region forecasts. This aggregation constraint can be visualised and interpreted with a tree-like graph, where the top root of the tree is the lowest granularity, and the bottom leaves are the highest granularity views of the observations.
+A cross-sectional hierarchy describes a known aggregation structure relating a collection of distinct time series at a single point in time. A frequently used example is the forecasting of Australian domestic tourism flows \cite{hyndmanmint}. The total number of visitor nights spent in Australia can be disaggregated by geographical region: the national total splits into states, states split into zones, and zones split into individual tourism regions. The constraint that gives the collection its structure is simple: at every point in time, each parent series is exactly the sum of its children. The forecast of total Australian tourism should equal the sum of the state forecasts, which should in turn equal the sum of the region forecasts. This aggregation constraint can be visualized and interpreted with a tree-like graph, where the top root of the tree is the lowest granularity (i.e., the most aggregated), and the bottom leaves are the highest granularity (i.e., the least aggregated) views of the observations.
 
-A small illustrative hierarchy is shown in Figure~\ref{fig:crosssectional}. The top level is a single aggregate series, which splits into two series $A$ and $B$ at the middle level, each of which splits further into two series at the bottom level. Forecasts in these hierarchy are sets containing 7 distinct values corresponding to each node in the hierarchy, and those sets that respect the summation constraints across all of these levels are called \textbf{coherent}.
+A small illustrative hierarchy is shown in Figure~\ref{fig:crosssectional}. The top-level is a single aggregate series, which splits into two series $A$ and $B$ at the middle level, each of which splits further into two series at the bottom-level. Forecasts in these hierarchies are sets containing 7 distinct values, one for each node in the hierarchy, and those sets that respect the summation constraints across all of these levels are called \textbf{coherent}.
 
 \begin{figure}[ht]
 \centering
@@ -33,22 +33,22 @@ A small illustrative hierarchy is shown in Figure~\ref{fig:crosssectional}. The 
     ]
   ]
 \end{forest}
-\caption{A simple two-level cross-sectional hierarchy. Each parent is the sum of its children.}\label{fig:crosssectional}
+\caption{The tree visualization of a simple two-level cross-sectional hierarchy. Each parent is equal to the sum of its children.}\label{fig:crosssectional}
 \end{figure}
 
-The naive approaches to producing coherent forecasts are the \textbf{bottom-up} method, where only the most disaggregated series are forecast and then summed upwards, and the \textbf{top-down} method, where only the most aggregated time series is forecast and then split downwards according to historical proportions. These simple methods only treat the hierarchy structure as a post processing step applied after forecasting, and therefore both approaches discard useful information: bottom-up ignores the often cleaner and more stable signal of the aggregate series, while top-down discards all the detail of the individual series \cite{hyndmanforecasting}. Proper \textbf{forecast reconciliation} methods instead forecast \emph{every} series in the hierarchy independently, and then optimally adjusts these forecasts so that they become coherent, utilising the defined hierarchy, drawing on information from all levels simultaneously.
+The naive approaches to producing coherent forecasts are the \textbf{bottom-up} method, where only the most disaggregated series are forecast and then summed upwards, and the \textbf{top-down} method, where only the most aggregated time series is forecast and then split downwards according to historical proportions. These simple methods only treat the hierarchy structure as a post-processing step applied after forecasting, and therefore both approaches discard useful information: bottom-up ignores the often cleaner and more stable signal of the aggregate series, while top-down discards all the detail of the individual series \cite{hyndmanforecasting}. Proper \textbf{forecast reconciliation} methods instead forecast \emph{every} series in the hierarchy independently, and then optimally adjust these forecasts so that they become coherent, utilizing the defined hierarchy, drawing on information from all levels simultaneously.
 
 \subsection{Formalism}\label{sec:formalism}
 
-We now show the formalism for capturing such hierarchical structures. Let $\mathbf{b} \in \mathbb{R}^n$ denote the vector of ground truth values at the \textbf{bottom level} (the most disaggregated series), where $n$ is the number of bottom-level series. The full vector of true values across \emph{all} levels of the hierarchy, stacked top-to-bottom and left-to-right, is $\mathbf{y} \in \mathbb{R}^m$, where $m \geq n$ is the total number of series across all levels. The two are related through the \textbf{summing matrix} $\mathbf{S} \in \mathbb{R}^{m \times n}$, which codes the hierarchy/tree structure:
+We now show the formalism for capturing such hierarchical structures. Let $\mathbf{b} \in \mathbb{R}^n$ denote the vector of ground truth values at the \textbf{bottom-level} (the most disaggregated series), where $n$ is the number of bottom-level series. The full vector of true values across \emph{all} levels of the hierarchy, stacked top-to-bottom and left-to-right, is $\mathbf{y} \in \mathbb{R}^m$, where $m \geq n$ is the total number of series across all levels. The two are related through the \textbf{summing matrix} $\mathbf{S} \in \mathbb{R}^{m \times n}$ \cite{hyndmanmint}, which encodes the hierarchy/tree structure:
 
 \begin{equation}
 \mathbf{y} = \mathbf{S}\mathbf{b}.
 \end{equation}
 
-Each row of $\mathbf{S}$ corresponds to one node of the hierarchy and is a binary $(0/1)$ vector indicating which bottom-level series are summed to form that node. Every node is represented this way, no matter their position in the tree visualisation. The bottom $n$ rows of $\mathbf{S}$ form the identity matrix $\mathbf{I}_n$, since each bottom-level series equals exactly itself. For the cross-sectional hierarchy of Figure~\ref{fig:crosssectional}, with $n=4$ bottom-level series and $m=7$ nodes in total, the summing matrix can be written as:
+Each row of $\mathbf{S}$ corresponds to one node of the hierarchy and is a binary $(0/1)$ vector indicating which bottom-level series are summed to form that node. Every node is represented this way, no matter its position in the tree visualization. The bottom $n$ rows of $\mathbf{S}$ form the identity matrix $\mathbf{I}_n$, since each bottom-level series equals exactly itself. For the cross-sectional hierarchy of Figure~\ref{fig:crosssectional}, with $n=4$ bottom-level series and $m=7$ nodes in total, the summing matrix can be written as:
 
-\begin{equation}
+\begin{equation}\label{eq:s}
 \mathbf{S} =
 \begin{bmatrix}
 1 & 1 & 1 & 1 \\
@@ -63,13 +63,13 @@ Each row of $\mathbf{S}$ corresponds to one node of the hierarchy and is a binar
 
 The first row sums all four bottom series into the total, the next two rows form the aggregates $A$ and $B$, and the final four rows are the identity block reproducing $AA, AB, BA, BB$ themselves.
 
-Before the reconciliation, we first produce \textbf{base forecasts} $\hat{\mathbf{y}} \in \mathbb{R}^m$ by forecasting each series independently, with any arbitrary forecasting model, disregarding the hierarchy structure. These forecasts in general are \textbf{incoherent}: the base forecast of the total will not generally equal the sum of the base forecasts of the bottom series, because the models were fitted separately. The role of reconciliation is to map the incoherent forecasts $\hat{\mathbf{y}}$ to coherent forecasts $\tilde{\mathbf{y}}$ such that some reconciled bottom level $\tilde{\mathbf{b}}$ exists, and satisfies $\tilde{\mathbf{y}} = \mathbf{S}\tilde{\mathbf{b}}$, guaranteeing that the hierarchy constraints are fulfilled.
+Prior to reconciliation, we first produce \textbf{base forecasts} $\hat{\mathbf{y}} \in \mathbb{R}^m$ by forecasting each series independently, with any arbitrary forecasting model, disregarding the hierarchy structure. These forecasts are typically \textbf{incoherent}: the base forecast of the total will not generally equal the sum of the base forecasts of the bottom series, because the models were fitted separately. The role of reconciliation is to map the incoherent forecasts $\hat{\mathbf{y}}$ to coherent forecasts $\tilde{\mathbf{y}}$ such that some reconciled bottom-level $\tilde{\mathbf{b}}$ exists and satisfies $\tilde{\mathbf{y}} = \mathbf{S}\tilde{\mathbf{b}}$, guaranteeing that the hierarchy constraints are fulfilled.
 
 \subsection{Temporal Hierarchies}\label{sec:temporal}
 
 A \textbf{temporal hierarchy} applies similar formalism to a \emph{single} time series observed at different frequencies \cite{hyndmanforecasting}. Instead of relating distinct series by geography or some other rule, we relate different \textbf{temporal aggregations} of the same series to each other. Starting from a series observed at some high frequency, we construct lower-frequency series by summing certain selections of higher granularity observations, and we impose that each aggregate equals the sum of the finer observations it contains.
 
-Consider single a quarter yearly series. The four quarterly observations within a year can be aggregated into two semi-annual observations and one annual observation. The resulting temporal hierarchy, shown in Figure~\ref{fig:temporal}, is structurally identical to the cross-sectional hierarchy of Figure~\ref{fig:crosssectional}, as seen by its graph, and is therefore described by exactly the same summing matrix $\mathbf{S}$: the annual total is the sum of the two semi-annual values, and each semi-annual value is the sum of its two quarters.
+Consider a single quarterly series. The four quarterly observations within a year can be aggregated into two semi-annual observations and one annual observation. The resulting temporal hierarchy, shown in Figure~\ref{fig:temporal}, is structurally identical to the cross-sectional hierarchy of Figure~\ref{fig:crosssectional}, as its graph shows, and is therefore described by exactly the same summing matrix $\mathbf{S}$ in Equation~\ref{eq:s}: the annual total is the sum of the two semi-annual values, and each semi-annual value is the sum of its two quarters.
 
 \begin{figure}[ht]
 \centering
@@ -94,56 +94,56 @@ Consider single a quarter yearly series. The four quarterly observations within 
     ]
   ]
 \end{forest}
-\caption{A temporal hierarchy for a quarterly series. The year aggregates into two semi-annual blocks, each aggregating two quarters.}\label{fig:temporal}
+\caption{Tree visualization of a temporal hierarchy for a quarterly series. The year aggregates two semi-annual blocks, each aggregating two quarters.}\label{fig:temporal}
 \end{figure}
 
-Each aggregation level emphasises different features of the data. Aggregation is a low-pass filter: at the annual level, high-frequency noise is averaged out and the trend/cycle dominates, whereas at the quarterly level the seasonal pattern is visible but the series is noisier \cite{hyndmanforecasting}. Because models fitted at different levels capture complementary information, combining them through reconciliation can produce more accurate forecasts than modelling any single level alone.
+Each aggregation level emphasizes different features of the data. Aggregation is a low-pass filter: at the annual level, high-frequency noise is averaged out and the trend/cycle dominates, whereas at the quarterly level the seasonal pattern is visible, but the series is noisier \cite{hyndmanforecasting}. Because models fitted at different levels capture complementary information, combining them through reconciliation can produce more accurate forecasts than modelling any single level alone.
 
-The crucial difference from cross-sectional hierarchies is that in a temporal hierarchy, all nodes describe the exact \emph{same} underlying series, merely viewed at different temporal granularities. This way, the bottom level $\mathbf{b}$ collects the quarters of a single year, being four consecutive forecasted values for the same variable rather than a single forecast for four separate series.
+The crucial difference from cross-sectional hierarchies is that in a temporal hierarchy, all nodes describe the exact \emph{same} underlying series, merely viewed at different temporal granularities. This way, the bottom-level $\mathbf{b}$ collects the quarters of a single year, being four consecutive forecasted values for the same variable rather than a single forecast for four separate series.
 
-Another important difference is that fewer model fittings are done in temporal hierarchies. In this example only three are done, but then each of the fitted models are used to forecast distinct number of steps: when the annual time series has a single next step forecast by the model fitted on the annual data, the bottom level will need to have four steps forecast by the model fitted on the quaterly data. In general, if the temporal hierarchy tree has $l$ levels and $w_i$ is the number of nodes in each level, where $0<i<l$, then $l$ models are fit, and each of them produces some $K \cdot w_i$ consecutive forecasts, resulting in $K$ sets of hierarchical forecasts.
+Another important difference is that fewer model fittings are done in temporal hierarchies. In this example only three are done, but then each of the fitted models is used to forecast a distinct number of steps: when the annual time series has a single step forecast by the model fitted on the annual data, the bottom-level will need to have four steps forecast by the model fitted on the quarterly data. We can call the timeframe that the top level represents the hierarchy's \textbf{base period} (that is one year in this example), which constrains what forecast horizons are possible in the hierarchy. In general, if the temporal hierarchy tree has $l$ levels and $w_i$ is the number of nodes in each level, where $0 \le i<l$, then $l$ models are fit, and each of them produces some $K \cdot w_i$ consecutive forecasts (with $K \in \mathbb{Z}^+$ being the number of base periods in the horizon), resulting in $K$ sets of hierarchical forecasts.
 
 \subsubsection{Flattening Forecasts into a Hierarchy}\label{subsec:flattening}
 
-Although a temporal hierarchy shares its summing matrix with a cross-sectional one, it requires an additional \textbf{flattening} step before the formalism of Section~\ref{sec:formalism} can be applied. This is because the nodes of a temporal hierarchy can not directly be associated with distinct time series forecast for uniform horizons by uniquely fitted models, as it is the case in regular cross-sectional hierarchies. Rather, the different aggregation levels will have different quantities of forecast values, so they do not immediately line up with the fixed-size vector $\hat{\mathbf{y}} \in \mathbb{R}^m$ that reconciliation expects.
+Although a temporal hierarchy shares its summing matrix with a cross-sectional one, their forecasts require an additional \textbf{flattening} step before the formalism of Section~\ref{sec:formalism} can be applied. This is because the nodes of a temporal hierarchy cannot directly be associated with distinct time series forecast for uniform horizons by uniquely fitted models, as is the case in regular cross-sectional hierarchies. Rather, the different aggregation levels will have different quantities of forecast values, so they do not immediately line up with the fixed-size vector $\hat{\mathbf{y}} \in \mathbb{R}^m$ that reconciliation expects.
 
-Take a horizon of one year for the quarterly hierarchy of Figure~\ref{fig:temporal}. A model fitted to the annual series produces $1$ forecast, a model fitted to the semi-annual series produces $2$, and a model fitted to the quarterly series produces $4$. These cannot be stacked into a single vector of errors directly, because they contain different numbers of values and so no joint covariance $\mathbf{W}$ can be estimated across them. The solution is to fix a common \textbf{base period}, which is defined as the width of $\mathbf{S}$ (that is $n$) and flatten all forecasts within that period into a single vector of $m$ \emph{virtual forecasts}, matching the rows of $\mathbf{S}$:
+Take a horizon of one year for the quarterly hierarchy of Figure~\ref{fig:temporal}. A model fitted to the annual series produces $1$ forecast, a model fitted to the semi-annual series produces $2$, and a model fitted to the quarterly series produces $4$. These cannot be stacked into a single vector of errors directly, because they contain different numbers of values. The solution is to use the common \textbf{base period} of the hierarchy, and flatten all forecasts within that period into a single vector of $m$ \emph{virtual forecasts}, matching the rows of $\mathbf{S}$:
 
 \begin{equation}
-\hat{\mathbf{y}} = (\,\underbrace{\hat{a}}_{\text{annual}}\;|\;\underbrace{\hat{h}_1,\hat{h}_2}_{\text{semi-annual}}\;|\;\underbrace{\hat{q}_1,\hat{q}_2,\hat{q}_3,\hat{q}_4}_{\text{quarterly}}\,)'.
+\hat{\mathbf{y}} = (\,\underbrace{\hat{a}}_{\text{annual}}\;|\;\underbrace{\hat{h}_1,\hat{h}_2}_{\text{semi-annual}}\;|\;\underbrace{\hat{q}_1,\hat{q}_2,\hat{q}_3,\hat{q}_4}_{\text{quarterly}}\,)^{T}.
 \end{equation}
 
-They are \emph{virtual} because if we take the last element of the vector $\hat{q}_4$ for example, it is as if it was a single step forecast for the time series that is "the last quarter of each year". Consequently, the temporal hierarchy is virtually transformed into a cross-sectional hierarchy, which consists of $m$ unique time series, mirroring the previous example in Figure~\ref{chap:background}.
+They are \emph{virtual} because if we take the last element $\hat{q}_4$ for example, it is as if it was a single step forecast for the time series that is 'the last quarter of each year'. Consequently, the temporal hierarchy is virtually transformed into a cross-sectional hierarchy, which consists of $m$ unique time series, mirroring the previous example in Figure~\ref{fig:crosssectional}.
 
-Over a longer horizon of several base periods, each base period contributes one such flattened row, so that every virtual variable accumulates the same number of samples. This produces a rectangular matrix of forecasts whose rows are the virtual variables and whose columns are the base periods, from which the covariance $\mathbf{W}$ across levels can be estimated exactly as it could be in the cross-sectional case.
+Over a longer horizon of several base periods, each base period contributes one such flattened row, so that every virtual variable accumulates the same number of samples. This produces a rectangular matrix of forecasts whose rows are the virtual variables and whose columns are the base periods, from which the covariance $\mathbf{W}$ across forecast levels can be estimated exactly as it could be in the cross-sectional case.
 
 \subsection{MinT Reconciliation}\label{sec:mint}
 
-The MinT (\textbf{Min}imum \textbf{T}race) method of \cite{hyndmanmint} is the reconciliation approach used throughout this work. It casts reconciliation as a \textbf{generalised least squares (GLS)} regression. If $\mathbf{b}$ is the ground truth values of the bottom level, we can write the incoherent base forecasts as a noisy observation of the coherent structure,
+The MinT (\textbf{Min}imum \textbf{T}race) method of \cite{hyndmanmint} is the reconciliation approach used throughout this work. It casts reconciliation as a \textbf{generalized least squares (GLS)} regression. If $\mathbf{b}$ denotes the ground truth bottom-level values, we can write the incoherent base forecasts as a noisy observation of the coherent structure,
 
 \begin{equation}
 \hat{\mathbf{y}} = \mathbf{S}\mathbf{b} + \hat{\mathbf{e}},
 \end{equation}
 
-where $\hat{\mathbf{e}} = \hat{\mathbf{y}} - \mathbf{y}$ is the vector of base forecast errors versus the true values $\mathbf{y}$, with covariance matrix $\mathbf{W} = \text{Var}(\hat{\mathbf{e}})$, the reconciled bottom-level forecast is the GLS estimate of $\mathbf{b}$:
+where $\hat{\mathbf{e}} = \hat{\mathbf{y}} - \mathbf{y}$ is the vector of base forecast errors versus the true values $\mathbf{y}$, with covariance matrix $\mathbf{W} = \text{Var}(\hat{\mathbf{e}})$. The reconciled bottom-level forecast is the GLS estimate of $\mathbf{b}$:
 
 \begin{equation}
-\tilde{\mathbf{b}} = \underbrace{(\mathbf{S}'\mathbf{W}^{-1}\mathbf{S})^{-1}\mathbf{S}'\mathbf{W}^{-1}}_{\mathbf{G}}\,\hat{\mathbf{y}} = \mathbf{G}\hat{\mathbf{y}}.
+\tilde{\mathbf{b}} = \underbrace{(\mathbf{S}^{T}\mathbf{W}^{-1}\mathbf{S})^{-1}\mathbf{S}^{T}\mathbf{W}^{-1}}_{\mathbf{G}}\,\hat{\mathbf{y}} = \mathbf{G}\hat{\mathbf{y}}.
 \end{equation}
 
-The full reconciled forecast across all levels is then obtained by applying the summing matrix to the reconciled bottom level forecasts:
+The full reconciled forecast across all levels is then obtained by applying the summing matrix to the reconciled bottom-level forecasts:
 
 \begin{equation}
 \tilde{\mathbf{y}} = \mathbf{S}\mathbf{G}\hat{\mathbf{y}} = \mathbf{P}\hat{\mathbf{y}}, \qquad \mathbf{P} = \mathbf{S}\mathbf{G}.
 \end{equation}
 
-Geometrically, $\mathbf{P}$ is an oblique projection of the incoherent base forecasts onto the coherent subspace $\{\mathbf{S}\mathbf{b} : \mathbf{b} \in \mathbb{R}^n\}$: it adjusts the base forecasts by the smallest amount, in the GLS sense weighted by $\mathbf{W}^{-1}$, so that they become coherent \cite{hyndmanmint}. Under the assumption that the base forecasts are \textbf{unbiased}, \cite{hyndmanmint} show that this estimator is itself unbiased and, among all linear coherent reconciliations, \emph{minimises the total variance of the reconciled forecast errors}, i.e.\ the trace of their covariance matrix $\mathbf{S}\mathbf{P}\mathbf{W}\mathbf{P}'\mathbf{S}'$. This trace-minimisation property is the origin of the name MinT.
+Geometrically, $\mathbf{P}$ is an oblique projection of the incoherent base forecasts onto the coherent subspace $\{\mathbf{S}\mathbf{b} : \mathbf{b} \in \mathbb{R}^n\}$: it adjusts the base forecasts by the smallest amount, in the GLS sense weighted by $\mathbf{W}^{-1}$, so that they become coherent \cite{hyndmanmint}. Under the assumption that the base forecasts are \textbf{unbiased}, \cite{hyndmanmint} show that this estimator is itself unbiased and, among all linear coherent reconciliations, \emph{minimizes the total variance of the reconciled forecast errors}, i.e., the trace of their covariance matrix $\mathbf{S}\mathbf{G}\mathbf{W}\mathbf{G}^{T}\mathbf{S}^{T}$. This trace-minimization property is the origin of the name MinT.
 
 \subsection{Estimating the Covariance Matrix}\label{sec:covariance}
 
-The MinT estimator requires the base forecast error covariance $\mathbf{W}$, which is unknown in practice and must be estimated from in-sample one-step-ahead forecast errors. The quality of this estimate is critical: the entire optimality of MinT rests on using the \emph{true} $\mathbf{W}$, so a poor estimate degrades the precision of the reconciled forecasts \cite{hyndmanmint}. Estimating $\mathbf{W}$ is difficult because the full matrix is of size $m^2$, while the number of samples available to estimate them is comparatively small, especially in temporal hierarchies. This is because the residual samples need to be flattened exactly like the forecasts, which means that the number of residuals per virtual variable becomes the total length of the time series divided by the base period, generally meaning that wider/longer temporal hierarchies have more difficult to estimage covariance matrices. What this results in, in practice is that the sample covariance $\hat{\mathbf{W}}$ becomes noisy and may even be rank-deficient, which immediately breaks minT, since then $\hat{\mathbf{W}}^{-1}$ does not exist.
+The MinT estimator requires the base forecast error covariance $\mathbf{W}$, which is unknown in practice and must be estimated from in-sample one-step-ahead forecast errors. The quality of this estimate is critical: the entire optimality of MinT rests on using the \emph{true} $\mathbf{W}$, so a poor estimate degrades the precision of the reconciled forecasts \cite{hyndmanmint}. Estimating $\mathbf{W}$ is difficult because the full matrix is of size $m^2$, while the number of samples available for the estimation of its entries is comparatively small, especially in temporal hierarchies. This is because the residual samples need to be flattened exactly like the forecasts, which means that the number of residuals per virtual variable becomes the total length of the time series divided by the base period, generally meaning that wider/longer temporal hierarchies have covariance matrices that are more difficult to estimate. In practice, this means that the sample covariance $\hat{\mathbf{W}}$ becomes noisy and may even be rank-deficient, which immediately breaks MinT, since then $\hat{\mathbf{W}}^{-1}$ does not exist.
 
-Several estimators of $\mathbf{W}$ trade off complexity against estimation error \cite{hyndmanmint}. The simplest, OLS, sets $\mathbf{W} \propto \mathbf{I}$, ignoring all heterogeneity. Weighted least squares (WLS) variants use a diagonal $\mathbf{W}$: \emph{variance scaling} uses the empirical error variance at each level, while \emph{structural scaling} sets $\mathbf{W} = \text{diag}(\mathbf{S}\mathbf{1})$, depending only on the hierarchy structure. These diagonal estimators are robust but discard all cross-level correlation information. At the other extreme, the full sample covariance $\hat{\mathbf{W}}$ retains that correlation structure but is unstable when the sample size is small relative to $m$.
+Several estimators of $\mathbf{W}$ trade off complexity against estimation error \cite{hyndmanmint}. The simplest, ordinary least squares (OLS), sets $\mathbf{W} \propto \mathbf{I}$, ignoring all heterogeneity. Weighted least squares (WLS) variants use a diagonal $\mathbf{W}$: \emph{variance scaling} uses the empirical error variance at each level, while \emph{structural scaling} sets $\mathbf{W} = \text{diag}(\mathbf{S}\mathbf{1})$ where $\mathbf{1}$ is the vector of ones, depending only on the hierarchy structure. These diagonal estimators are robust but discard all cross-level correlation information. At the other extreme, the full sample covariance $\hat{\mathbf{W}}$ retains that correlation structure but is unstable when the sample size is small relative to $m$.
 
 The estimator recommended by \cite{hyndmanmint}, and used as the default in this work, is a \textbf{shrinkage} estimator. Following Sch\"afer and Strimmer \cite{schafershrinkage}, it shrinks the off-diagonal elements of the sample covariance towards zero while leaving the diagonal variances unchanged:
 
@@ -151,17 +151,17 @@ The estimator recommended by \cite{hyndmanmint}, and used as the default in this
 \hat{\mathbf{W}}^{*} = \lambda\,\hat{\mathbf{W}}_D + (1-\lambda)\,\hat{\mathbf{W}},
 \end{equation}
 
-where $\hat{\mathbf{W}}_D$ is the diagonal of the sample covariance $\hat{\mathbf{W}}$, and $\lambda \in [0,1]$ is a shrinkage intensity chosen analytically from the data. The shrinkage estimator interpolates between the stable but correlation-blind diagonal target and the informative but noisy full sample covariance, retaining the most reliable cross-level correlations while regularising the rest. In the empirical evaluation of \cite{hyndmanmint}, this estimator, denoted MinT(Shrink), consistently outperformed the OLS, WLS and full-sample alternatives, which is why it is adopted as the standard choice throughout this thesis.
+where $\hat{\mathbf{W}}_D$ is the diagonal of the sample covariance $\hat{\mathbf{W}}$, and $\lambda \in [0,1]$ is a shrinkage intensity chosen analytically from the data. The shrinkage estimator interpolates between the stable but correlation-blind diagonal target and the informative but noisy full sample covariance, retaining the most reliable cross-level correlations while regularizing the rest. In the empirical evaluation of \cite{hyndmanmint}, this estimator, denoted \emph{MinT(Shrink)}, consistently outperformed the OLS, WLS and full-sample alternatives, which is why it is adopted as the standard choice throughout this thesis.
 
 \section{Wilcoxon test}
 
-The Wilcoxon signed-rank test \cite{wilcoxon1945} is a non-parametric statistical test for assessing whether two paired samples are drawn from distributions with the same location. This statistical test is the one that is heavily employed in this research
+The Wilcoxon signed-rank test \cite{wilcoxon1945} is a statistical test for assessing whether two paired samples are drawn from distributions with the same location. It is the statistical test most heavily employed in this research.
 
 The Wilcoxon test is the non-parametric counterpart of the paired Student's $t$-test \cite{student1908}: both operate on the differences within matched pairs, but whereas the $t$-test assumes those differences are normally distributed, the Wilcoxon test replaces that assumption with far weaker ones \cite{hollander2013nonparametric}:
 
 \begin{itemize}
-\item \textbf{Paired observations.} The data consist of genuinely matched pairs, and the differences $d_i$ are mutually independent across pairs.
-\item \textbf{Ordinal differences.} There is an order defined for the differences of the pairs.
+\item \textbf{Paired observations.} The data consists of genuinely matched pairs, and the differences $d_i$ are mutually independent across pairs.
+\item \textbf{Ordinal differences.} The differences can be ranked, i.e., an ordering is defined on them.
 \item \textbf{Symmetry.} The distribution of the differences is assumed symmetric about its median.
 \end{itemize}
 
@@ -174,10 +174,10 @@ H_0&:\quad \text{the median of } d_i \text{ is zero,} \nonumber \\
 H_1&:\quad \text{the median of } d_i \text{ is not zero.}
 \end{align}
 
-The procedure converts the differences into signed ranks, which is the mechanism that makes it distribution-free \cite{hollander2013nonparametric}:
+The procedure converts the differences into signed ranks, which is the mechanism that makes it distribution-free \cite{hollander2013nonparametric}, in the following way:
 
 \begin{enumerate}
-\item Discard any pairs with $d_i = 0$ and let $n$ be the number of remaining non-zero differences.
+\item Discard any pairs with $d_i = 0$ and let $n \le N$ be the number of remaining non-zero differences.
 \item Rank the differences by their absolute value $|d_i|$, assigning rank $1$ to the smallest and rank $n$ to the largest; tied magnitudes receive the average of the ranks they span.
 \item Reattach to each rank the sign of its difference, producing signed ranks.
 \item Sum the ranks of the positive differences into $W^{+}$ and the ranks of the negative differences into $W^{-}$. The test statistic is $W = \min(W^{+}, W^{-})$.

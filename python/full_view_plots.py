@@ -174,6 +174,7 @@ def mosaic(
     label_min_width: float = 0.02,
     ignore_none: bool = False,
     x_tickangle: float | None = None,
+    font_size: float | None = None,
 ) -> go.Figure:
     """Build a mosaic (Marimekko) diagram from ``EventSamples``.
 
@@ -227,6 +228,11 @@ def mosaic(
         Rotation angle (in degrees) for the bottom X-axis tick labels. When
         ``None`` (default) plotly chooses the angle automatically. Set e.g.
         ``45`` or ``90`` to rotate long X cell labels so they do not overlap.
+    font_size
+        Font size (in points) applied to the axis tick labels (X cell / Y
+        partition names), the in-bar segment labels (count / ``%``), and the
+        0-100% percentage markers along the top and right axes. Defaults to
+        plotly's automatic sizing.
 
     Returns
     -------
@@ -357,7 +363,10 @@ def mosaic(
                     y=(gy0 + gy1) / 2,
                     text=f"{n}<br>{cond_frac:.0%}",
                     showarrow=False,
-                    font=dict(size=10, color="white"),
+                    font=dict(
+                        size=font_size if font_size is not None else 10,
+                        color="white",
+                    ),
                 )
 
         first_col = False
@@ -376,6 +385,7 @@ def mosaic(
             showgrid=False,
             zeroline=False,
             tickangle=x_tickangle,
+            tickfont=dict(size=font_size) if font_size is not None else None,
         ),
         # Secondary top axis: cumulative percentage markers across the width.
         xaxis2=dict(
@@ -388,6 +398,7 @@ def mosaic(
             showgrid=True,
             gridcolor="rgba(0,0,0,0.08)",
             zeroline=False,
+            tickfont=dict(size=font_size) if font_size is not None else None,
         ),
         yaxis=dict(
             title=y_title,
@@ -397,6 +408,7 @@ def mosaic(
             ticktext=y_tick_txt,
             showgrid=False,
             zeroline=False,
+            tickfont=dict(size=font_size) if font_size is not None else None,
         ),
         # Secondary right axis: percentage markers for the (conditional) height.
         yaxis2=dict(
@@ -409,6 +421,7 @@ def mosaic(
             showgrid=True,
             gridcolor="rgba(0,0,0,0.08)",
             zeroline=False,
+            tickfont=dict(size=font_size) if font_size is not None else None,
         ),
         showlegend=legend,
         legend_title_text="Y partition",
@@ -754,6 +767,7 @@ def association_matrix(
     zmax: float | None = None,
     show_values: bool = True,
     normalized_mi: bool = True,
+    font_size: float | None = None,
 ) -> go.Figure:
     """Pairwise association heatmap across a list of events.
 
@@ -793,6 +807,9 @@ def association_matrix(
         Annotate each cell with its rounded value.
     normalized_mi
         Only used when ``method='mutual_information'``; see above.
+    font_size
+        Font size (in points) applied to both the in-cell value annotations
+        and the axis tick labels. Defaults to plotly's automatic sizing.
 
     Returns
     -------
@@ -832,14 +849,24 @@ def association_matrix(
             zmax=zmax if zmax is not None else default_max,
             text=text,
             texttemplate="%{text}" if show_values else None,
+            textfont=dict(size=font_size) if font_size is not None else None,
             hovertemplate="x: %{x}<br>y: %{y}<br>value: %{z:.3f}<extra></extra>",
             colorbar=dict(title=method),
         )
     )
     fig.update_layout(
         title=title or f"Pairwise association ({method})",
-        xaxis=dict(tickangle=45, constrain="domain"),
-        yaxis=dict(autorange="reversed", scaleanchor="x", constrain="domain"),
+        xaxis=dict(
+            tickangle=45,
+            constrain="domain",
+            tickfont=dict(size=font_size) if font_size is not None else None,
+        ),
+        yaxis=dict(
+            autorange="reversed",
+            scaleanchor="x",
+            constrain="domain",
+            tickfont=dict(size=font_size) if font_size is not None else None,
+        ),
         plot_bgcolor="white",
         height=900,
     )
@@ -867,6 +894,8 @@ def upset(
     dot_color: str = "#3b4cc0",
     dot_empty_color: str = "rgba(0,0,0,0.12)",
     height: int = 800,
+    font_size: float | None = None,
+    split: float | None = None,
 ) -> go.Figure:
     """UpSet plot of the exclusive intersections across a list of events.
 
@@ -920,6 +949,21 @@ def upset(
         Cosmetic colours for the intersection bars, filled dots and empty dots.
     height
         Figure height in pixels.
+    font_size
+        Font size (in points) applied to every label in the figure: the figure
+        title, the intersection-bar value/percentage labels, the set-size bar
+        value labels, the dot-matrix event row labels, and both axis titles
+        ("Intersection size" / "Set size"). Defaults to plotly's automatic
+        sizing.
+    split
+        Horizontal split point in ``[0, 1]`` at which the intersection bars
+        start, i.e. the fraction of the figure width given to the left
+        set-size column. The main (right) column -- which holds the top
+        intersection bars and the dot matrix -- then gets ``1 - split`` of the
+        width. This simultaneously sets the width of the top intersection bars
+        and the available length of the horizontal set-size bars. Only applies
+        when ``show_set_sizes`` is ``True`` (otherwise there is no left
+        column). ``None`` (default) keeps the built-in ``0.22 / 0.78`` split.
 
     Returns
     -------
@@ -980,10 +1024,16 @@ def upset(
     # Two columns: left = set-size bars (optional), right = the main UpSet.
     # Two rows: top = intersection-size bars, bottom = dot matrix.
     if show_set_sizes:
+        if split is not None:
+            if not 0.0 < split < 1.0:
+                raise ValueError("split must be strictly between 0 and 1")
+            column_widths = [split, 1.0 - split]
+        else:
+            column_widths = [0.22, 0.78]
         fig = make_subplots(
             rows=2,
             cols=2,
-            column_widths=[0.22, 0.78],
+            column_widths=column_widths,
             row_heights=[0.6, 0.4],
             horizontal_spacing=0.01,
             vertical_spacing=0.04,
@@ -1010,6 +1060,9 @@ def upset(
 
     x_pos = list(range(n_cols))
 
+    # Optional font dict reused for every textual label in the figure.
+    label_font = dict(size=font_size) if font_size is not None else None
+
     # --- intersection-size bars (top) ---
     bar_text = None
     if show_percentages and total_plotted > 0:
@@ -1024,6 +1077,7 @@ def upset(
             marker_color=bar_color,
             text=bar_text,
             textposition="outside",
+            textfont=label_font,
             hovertext=[
                 f"{lbl}<br>size: {s}" for lbl, s in zip(combo_labels, combo_sizes)
             ],
@@ -1097,6 +1151,7 @@ def upset(
                 marker_color="rgba(0,0,0,0.45)",
                 text=[str(s) for s in set_sizes],
                 textposition="auto",
+                textfont=label_font,
                 hovertext=[
                     f"{row_labels[i]}<br>total: {set_sizes[i]}"
                     for i in range(n_events)
@@ -1118,6 +1173,8 @@ def upset(
     )
     fig.update_yaxes(
         title_text="Intersection size",
+        title_font=label_font,
+        tickfont=label_font,
         rangemode="tozero",
         row=main_bar_rc[0],
         col=main_bar_rc[1],
@@ -1138,6 +1195,7 @@ def upset(
         ticktext=row_labels,
         range=[-0.5, n_events - 0.5],
         ticklabelstandoff=22,
+        tickfont=label_font,
         showgrid=False,
         zeroline=False,
         row=matrix_rc[0],
@@ -1152,6 +1210,8 @@ def upset(
         max_set = max(set_sizes) if set_sizes else 1
         fig.update_xaxes(
             title_text="Set size",
+            title_font=label_font,
+            tickfont=label_font,
             range=[max_set, 0],
             row=setbar_rc[0],
             col=setbar_rc[1],
@@ -1172,6 +1232,7 @@ def upset(
         plot_bgcolor="white",
         height=height,
         bargap=0.2,
+        font=label_font,
     )
     return fig
 
@@ -1193,6 +1254,9 @@ def prob_vs_alpha(
     mark_default_alpha: bool = True,
     log_x: bool = False,
     height: int = 600,
+    font_size: float | None = None,
+    line_width: float = 2,
+    legend_title: str = "event",
 ) -> go.Figure:
     """Sweep the significance threshold α and plot ``P(event | α)`` for each event.
 
@@ -1234,6 +1298,13 @@ def prob_vs_alpha(
         Use a log-scaled α axis, handy when most p-values are tiny.
     height
         Figure height in pixels.
+    font_size
+        Font size (in points) applied to all text: figure title, axis titles
+        and tick labels, and the legend. Defaults to plotly's automatic sizing.
+    line_width
+        Width (in points) of the ``P(event | α)`` curves. Defaults to ``2``.
+    legend_title
+        Title shown above the legend. Defaults to ``"event"``.
 
     Returns
     -------
@@ -1279,7 +1350,7 @@ def prob_vs_alpha(
                 y=ys,
                 mode="lines",
                 name=lbl,
-                line=dict(color=color_sequence[i % len(color_sequence)], width=2),
+                line=dict(color=color_sequence[i % len(color_sequence)], width=line_width),
                 hovertemplate="α=%{x:.4g}<br>P=%{y:.3f}<extra>" + lbl + "</extra>",
             )
         )
@@ -1301,16 +1372,21 @@ def prob_vs_alpha(
             type="log" if log_x else "linear",
             showgrid=True,
             gridcolor="rgba(0,0,0,0.08)",
+            title_font=dict(size=font_size) if font_size is not None else None,
+            tickfont=dict(size=font_size) if font_size is not None else None,
         ),
         yaxis=dict(
             title=y_title,
             range=[0, 1],
             showgrid=True,
             gridcolor="rgba(0,0,0,0.08)",
+            title_font=dict(size=font_size) if font_size is not None else None,
+            tickfont=dict(size=font_size) if font_size is not None else None,
         ),
         plot_bgcolor="white",
         height=height,
-        legend_title_text="event",
+        legend_title_text=legend_title,
+        font=dict(size=font_size) if font_size is not None else None,
     )
     return fig
 

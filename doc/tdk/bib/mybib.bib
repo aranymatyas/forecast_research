@@ -1,20 +1,15 @@
 # Implementation
 
-@software{forecopy,
-  author = {Girolimetto, Daniele},
-  title = {{FoRecoPy}: Forecast Reconciliation in Python},
-  url = {https://danigiro.github.io/FoRecoPy/},
-  year = {2025},
-  note = {Python package}
-}
-
-@misc{kaggle_web_traffic_2017,
-  author       = {{Google} and {Kaggle}},
-  title        = {Web Traffic Time Series Forecasting Dataset},
-  year         = {2017},
-  publisher    = {Kaggle},
-  howpublished = {\url{https://www.kaggle.com/competitions/web-traffic-time-series-forecasting/data}},
-  note         = {Accessed: 2026-06-27}
+@article{m4dataset,
+  title={The M4 Competition: 100,000 time series and 61 forecasting methods},
+  author={Makridakis, Spyros and Spiliotis, Evangelos and Assimakopoulos, Vassilios},
+  journal={International Journal of Forecasting},
+  volume={36},
+  number={1},
+  pages={54--74},
+  year={2020},
+  publisher={Elsevier},
+  doi={10.1016/j.ijforecast.2019.04.014}
 }
 
 # Papers
@@ -28,7 +23,7 @@
   pages={60--74},
   year={2017},
   publisher={Elsevier},
-  url={https://robjhyndman.com/papers/temporalhierarchies.pdf}
+  doi={10.1016/j.ejor.2017.02.046}
 }
 
 @article{hyndmanmint,
@@ -40,7 +35,7 @@
   pages={804--819},
   year={2019},
   publisher={Taylor \& Francis},
-  url={https://robjhyndman.com/papers/MinT.pdf}
+  doi={10.1080/01621459.2018.1448825}
 }
 
 @article{schafershrinkage,
@@ -51,7 +46,7 @@
   number={1},
   year={2005},
   publisher={De Gruyter},
-  url={https://www.academia.edu/download/35132267/sagmb.2005.4.1.1175.pdf}
+  doi={10.2202/1544-6115.1175}
 }
 
 @article{greeneeconometric,
@@ -59,8 +54,7 @@
   author={Greene, William H},
   journal={International edition, New Jersey: Prentice Hall},
   pages={201--215},
-  year={2000},
-  url={https://economya.ir/wp-content/uploads/econometric%20Analysis%20Greene-economya-ir-signed.pdf}
+  year={2000}
 }
 
 @book{zhangschur,
@@ -68,7 +62,7 @@
   author={Zhang, Fuzhen},
   year={2006},
   publisher={Springer Science \& Business Media},
-  url={https://download.e-bookshelf.de/download/0000/0004/33/L-G-0000000433-0002330660.pdf}
+  doi={10.1007/b105056}
 }
 
 @book{sebermatrix,
@@ -76,20 +70,8 @@
   author={Seber, George AF},
   year={2007},
   publisher={John Wiley \& Sons},
-  url={https://pws.npru.ac.th/sartthong/data/files/A%20Matrix%20Handbook%20for%20Statisticians%20(Wiley%20Series%20in%20Probability%20and%20Statistics)%20(George%20A.%20F.%20Se.pdf}
+  doi={10.1002/9780470226797}
 }
-
-@article{pageltest,
-  title={Ordered hypotheses for multiple treatments: A significance test for linear ranks},
-  author={Page, Ellis Batten},
-  journal={Journal of the American Statistical Association},
-  volume={58},
-  number={301},
-  pages={216--230},
-  year={1963},
-  doi={10.2307/2282965}
-}
-
 
 @article{wilcoxon1945,
   title={Individual comparisons by ranking methods},
@@ -106,18 +88,14 @@
 @book{hollander2013nonparametric,
   title={Nonparametric Statistical Methods},
   author={Hollander, Myles and Wolfe, Douglas A. and Chicken, Eric},
-  edition={3},
   year={2013},
   publisher={John Wiley \& Sons},
-  address={Hoboken, NJ}
 }
 
 @article{student1908,
   title={The probable error of a mean},
   author={Student},
   journal={Biometrika},
-  volume={6},
-  number={1},
   pages={1--25},
   year={1908},
   publisher={JSTOR},
@@ -125,32 +103,57 @@
 }
 
 
+# Data generation components
+
+@book{brockwell2009time,
+  title={Time series: theory and methods},
+  author={Brockwell, Peter J and Davis, Richard A},
+  year={2009},
+  publisher={Springer science \& business media}
+}
+
+@book{brockwelldavis2016,
+  title={Introduction to time series and forecasting},
+  author={Brockwell, Peter J and Davis, Richard A},
+  year={2002},
+  publisher={Springer}
+}
+
+@article{ledoitwolf2004,
+  title={A well-conditioned estimator for large-dimensional covariance matrices},
+  author={Ledoit, Olivier and Wolf, Michael},
+  journal={Journal of multivariate analysis},
+  volume={88},
+  number={2},
+  pages={365--411},
+  year={2004},
+  publisher={Elsevier},
+  doi={10.1016/S0047-259X(03)00096-4}
+}
+
+
 # Forecasting models
 
 @article{hyndman2008automatic,
-  title={Automatic time series forecasting: The forecast package for {R}},
-  author={Hyndman, Rob J. and Khandakar, Yeasmin},
-  journal={Journal of Statistical Software},
+  title={Automatic time series forecasting: the forecast package for R},
+  author={Hyndman, Rob J and Khandakar, Yeasmin},
+  journal={Journal of statistical software},
   volume={27},
-  number={3},
   pages={1--22},
   year={2008},
   doi={10.18637/jss.v027.i03}
 }
 
 @book{hyndman2008exponential,
-  title={Forecasting with Exponential Smoothing: The State Space Approach},
-  author={Hyndman, Rob J. and Koehler, Anne B. and Ord, J. Keith and Snyder, Ralph D.},
+  title={Forecasting with exponential smoothing: the state space approach},
+  author={Hyndman, Rob and Koehler, Anne and Ord, Keith and Snyder, Ralph},
   year={2008},
-  publisher={Springer-Verlag},
-  address={Berlin, Heidelberg},
-  series={Springer Series in Statistics},
-  doi={10.1007/978-3-540-71918-2}
+  publisher={Springer}
 }
 
 @article{taylor2018forecasting,
   title={Forecasting at scale},
-  author={Taylor, Sean J. and Letham, Benjamin},
+  author={Taylor, Sean J and Letham, Benjamin},
   journal={The American Statistician},
   volume={72},
   number={1},
@@ -164,7 +167,7 @@
 # Correlation measures
 
 @article{pearson1900,
-  title={On the criterion that a given system of deviations from the probable in the case of a correlated system of variables is such that it can be reasonably supposed to have arisen from random sampling},
+  title={X. On the criterion that a given system of deviations from the probable in the case of a correlated system of variables is such that it can be reasonably supposed to have arisen from random sampling},
   author={Pearson, Karl},
   journal={The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science},
   volume={50},
@@ -175,22 +178,10 @@
   doi={10.1080/14786440009463897}
 }
 
-@article{yule1912,
-  title={On the methods of measuring association between two attributes},
-  author={Yule, G. Udny},
-  journal={Journal of the Royal Statistical Society},
-  volume={75},
-  number={6},
-  pages={579--652},
-  year={1912},
-  publisher={JSTOR},
-  doi={10.2307/2340126}
-}
-
 @article{jaccard1912,
-  title={The distribution of the flora in the alpine zone},
+  title={The distribution of the flora in the alpine zone. 1},
   author={Jaccard, Paul},
-  journal={New Phytologist},
+  journal={New phytologist},
   volume={11},
   number={2},
   pages={37--50},
@@ -203,13 +194,23 @@
 # Visualization
 
 @article{lex2014upset,
-  title={{UpSet}: Visualization of intersecting sets},
+  title={UpSet: visualization of intersecting sets},
   author={Lex, Alexander and Gehlenborg, Nils and Strobelt, Hendrik and Vuillemot, Romain and Pfister, Hanspeter},
-  journal={IEEE Transactions on Visualization and Computer Graphics},
+  journal={IEEE transactions on visualization and computer graphics},
   volume={20},
   number={12},
   pages={1983--1992},
   year={2014},
   publisher={IEEE},
   doi={10.1109/TVCG.2014.2346248}
+}
+
+@inproceedings{hartigan1981mosaic,
+  title={Mosaics for contingency tables},
+  author={Hartigan, John A and Kleiner, Beat},
+  booktitle={Computer science and statistics: Proceedings of the 13th symposium on the interface},
+  pages={268--273},
+  year={1981},
+  organization={Springer},
+  doi={10.1007/978-1-4613-9464-8_37}
 }
